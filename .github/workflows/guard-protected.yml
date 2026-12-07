@@ -1,0 +1,36 @@
+name: guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Block protected paths without human-approved label
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch origin "$BASE_REF" --depth=1
+          changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
+          protected=$(printf '%s\n' "$changed" | grep -E '^(AGENTS\.md|CONTRIBUTING\.md|docs/product/|src/styles/tokens\.)' || true)
+          if [ -z "$protected" ]; then
+            echo "No protected paths changed."
+            exit 0
+          fi
+          if printf '%s' "$LABELS" | grep -q 'human-approved'; then
+            echo "Protected paths changed, human-approved label present."
+            exit 0
+          fi
+          echo "Protected paths changed without the human-approved label:"
+          printf '%s\n' "$protected"
+          exit 1

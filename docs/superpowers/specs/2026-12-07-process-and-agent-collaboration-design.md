@@ -100,7 +100,6 @@ docs/
   adr/                        architecture decision records
   product/                    BRD distillation, UX principles, glossary
   status/
-    WORKLOG.md                append-only, updated on merge only
     opencode/                 session notes (agent-owned)
     antigravity/              session notes (agent-owned)
 scripts/verify.sh             single entry point: lint, typecheck, test, build
@@ -142,10 +141,11 @@ Only the assignee works it. Unassigned issues are fair game.
   adds that label. `CODEOWNERS` is a notification helper only; on a single account
   it cannot gate, because GitHub forbids self-approval.
 - Enforcement is a repository ruleset on `main`: PR required, checks `verify` and
-  `guard` required, no force push, no deletion, admins included. The GitHub Actions
-  integration is the only bypass actor, so the worklog bot can push; everyone else
-  cannot. The label gate is soft by design: audit trail shows who added it, and
-  `AGENTS.md` forbids agents from doing so.
+  `guard` required, no force push, no deletion, admins included. No bypass actors:
+  GitHub rejects the Actions integration as a bypass actor on a user-owned repo,
+  so the worklog is generated instead of committed (§7.6). The label gate is soft
+  by design: audit trail shows who added it, and `AGENTS.md` forbids agents from
+  doing so.
 
 ### 7.5 Spec pipeline (the "specwise" process)
 
@@ -185,11 +185,12 @@ Authoritative rule in root `AGENTS.md`, mirrored nowhere else:
 - **Conflicts:** none expected, because sessions are serial. If one agent finds a
   dirty tree it did not create, it stops and reports instead of guessing.
 
-The WORKLOG entry is the one-line truth both agents read:
-`2026-12-07 | #12 | feat/12-admin-shell | opencode | what changed | verified: lint,typecheck,test,build`.
-The entry is appended by `.github/workflows/worklog.yml` on push to `main`, from
-the merge commit and PR metadata. No agent edits this file, so PRs never conflict
-on it.
+The worklog is generated, not committed: `npm run worklog` prints the
+first-parent history of `main`, one line per squash-merged PR
+(`2026-12-07 | a1b2c3d | feat: admin shell (#12)`). A bot cannot append to a
+protected `main` without a bypass actor, and GitHub does not allow the Actions
+integration as a bypass actor on a user-owned repository. Generation from git
+keeps the record truthful and conflict-free.
 
 ### 7.7 CI
 
