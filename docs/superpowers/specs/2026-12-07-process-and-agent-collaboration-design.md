@@ -92,8 +92,8 @@ BRD.txt                       source business requirements (unchanged)
   PULL_REQUEST_TEMPLATE.md
   CODEOWNERS
   workflows/ci.yml
-  workflows/guard.yml          trusted gate, runs on pull_request_target
-  workflows/guard-protected.yml  bootstrap gate, removed after guard.yml lands
+  workflows/guard-trigger.yml  untrusted trigger on pull_request
+  workflows/guard.yml          trusted gate, runs on workflow_run
 docs/
   superpowers/specs/          design docs (this file)
   specs/                      product specs, one per feature area
@@ -159,9 +159,14 @@ Only the assignee works it. Unassigned issues are fair game.
   `guard` required, no force push, no deletion, admins included. No bypass actors:
   GitHub rejects the Actions integration as a bypass actor on a user-owned repo,
   so the worklog is generated instead of committed (§7.6). `guard` runs on
-  `pull_request_target`, checks out the base branch, reads the changed-file list
-  from the API, and posts its status to the PR head SHA. A PR cannot rewrite the
-  workflow that evaluates it, and renaming a file cannot hide it.
+  `workflow_run` for `guard-trigger`: GitHub reads `guard.yml` from the default
+  branch, checks out `main`, reads the changed-file list and labels from the API,
+  and posts its status to the PR head SHA. The `pull_request` trigger from the PR
+  head only completes; it makes no decision. If a PR deletes or disables the
+  trigger, the required status is never posted and the merge is blocked. A PR
+  cannot rewrite the workflow that evaluates it, and renaming a file cannot hide
+  it. `pull_request_target` is not used: since 2026-12-03 every run of that event
+  fails at startup with zero jobs.
 - The label gate is soft. GitHub records which account added the label, but both
   agents and the human use one account, so it cannot tell them apart. Delegation
   must be written in a PR comment; `AGENTS.md` forbids agents from adding the

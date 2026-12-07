@@ -9,7 +9,10 @@ set -euo pipefail
 
 : "${REPO:?REPO is required}"
 : "${PR_NUMBER:?PR_NUMBER is required}"
-labels="${LABELS:-[]}"
+labels="${LABELS:-}"
+if [ -z "$labels" ]; then
+  labels=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '[.labels[].name]')
+fi
 
 protected_re='^(AGENTS\.md|CONTRIBUTING\.md|docs/product/|src/styles/tokens\.|\.github/|scripts/|package\.json|package-lock\.json|eslint\.config\.js|tsconfig(\.[A-Za-z0-9_-]+)?\.json|vite\.config\.|vitest\.config\.)'
 
