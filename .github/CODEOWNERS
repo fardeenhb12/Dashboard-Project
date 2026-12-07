@@ -2,4 +2,12 @@
 AGENTS.md        @fardeenhb12
 CONTRIBUTING.md  @fardeenhb12
 docs/product/    @fardeenhb12
+.github/         @fardeenhb12
+scripts/         @fardeenhb12
+package.json     @fardeenhb12
+package-lock.json @fardeenhb12
+eslint.config.js @fardeenhb12
+tsconfig*.json   @fardeenhb12
+vite.config.*    @fardeenhb12
+vitest.config.*  @fardeenhb12
 src/styles/tokens.* @fardeenhb12
