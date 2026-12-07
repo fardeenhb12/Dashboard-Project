@@ -34,11 +34,14 @@ npm run dev
 
 ## Protected paths
 
-`AGENTS.md`, `CONTRIBUTING.md`, `docs/product/**`, `src/styles/tokens.*`.
+`AGENTS.md`, `CONTRIBUTING.md`, `docs/product/**`, `src/styles/tokens.*`,
+`.github/**`, `scripts/**`, `package.json`, `package-lock.json`,
+`eslint.config.js`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`.
 
 A PR touching any of them fails the `guard` check until the `human-approved`
 label is added. `CODEOWNERS` notifies the human; it does not gate, because
-GitHub does not allow self-approval on a single account.
+GitHub does not allow self-approval on a single account. The guard runs from the
+base branch, so a PR cannot rewrite the check that evaluates it.
 
 ## Merge rule
 
@@ -52,8 +55,13 @@ ends with a commit, a push, an updated PR, and an issue comment. Session notes
 live in `docs/status/opencode/` and `docs/status/antigravity/`; each agent owns
 its own folder and never edits the other's.
 
+**Readiness check, first session of each agent:** ask the agent to quote the
+`## Never` section of the root `AGENTS.md`. Record pass or fail in that session's
+note. A pass means the project contract is visible to the agent.
+
 If Antigravity cannot read the root `AGENTS.md`, mirror it to `.agent/AGENTS.md`
-and note the fact here.
+and note the fact here. `.agent/` is gitignored, so record the restore step in
+the session note rather than relying on the file being committed.
 
 ## Skills restore
 
