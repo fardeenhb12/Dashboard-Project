@@ -1,0 +1,43 @@
+name: Design
+description: A UX decision, exploration, or design-system change.
+title: "design: "
+labels: ["type:design"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The user problem, in the user's words.
+    validations:
+      required: true
+  - type: textarea
+    id: user
+    attributes:
+      label: Who it serves
+      description: Role, office level, context of use.
+    validations:
+      required: true
+  - type: textarea
+    id: principle
+    attributes:
+      label: Principle at stake
+      description: Which UX principle or heuristic this tests.
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+      value: |
+        1. 
+        2. 
+        3. 
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Figma, screenshots, references.

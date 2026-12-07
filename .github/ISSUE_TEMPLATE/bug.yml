@@ -1,0 +1,44 @@
+name: Bug
+description: Something behaves differently from the spec.
+title: "fix: "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Browser, viewport, OS
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Blocks use
+        - Degrades use
+        - Cosmetic
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Spec or ticket link
