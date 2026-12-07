@@ -1,0 +1,14 @@
+name: guard-trigger
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Trusted guard runs on workflow_run from the default branch."

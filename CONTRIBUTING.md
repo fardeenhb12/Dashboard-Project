@@ -40,8 +40,9 @@ npm run dev
 
 A PR touching any of them fails the `guard` check until the `human-approved`
 label is added. `CODEOWNERS` notifies the human; it does not gate, because
-GitHub does not allow self-approval on a single account. The guard runs from the
-base branch, so a PR cannot rewrite the check that evaluates it.
+GitHub does not allow self-approval on a single account. The `pull_request`
+trigger only completes; the decision runs from the default branch on
+`workflow_run`, so a PR cannot rewrite the check that evaluates it.
 
 ## Merge rule
 
