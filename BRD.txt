@@ -1,0 +1,576 @@
+# Business Requirements Document (BRD)
+## Centralized Stationery & Office Inventory Management System
+
+**Document Type:** Business Requirements Document  
+**Project:** Centralized Office Inventory Management System  
+**Version:** 1.0  
+**Status:** Initial Draft
+
+---
+
+# 1. Executive Summary
+
+The organization operates through a distributed office structure consisting of Admin Offices, Zone Offices, and Branch Offices. Each office requires stationery and general office supplies to support its day-to-day activities.
+
+Currently, managing stationery across multiple locations can create challenges in inventory visibility, stock allocation, request processing, accountability, and record keeping.
+
+The proposed Centralized Stationery & Office Inventory Management System will provide a structured digital platform to manage the complete inventory lifecycle across all office levels.
+
+The system will establish a hierarchical inventory management process:
+
+**Branch Office → Zone Office → Admin Office**
+
+Branch Offices will request stationery from their assigned Zone Office. Zone Offices will fulfill requests using their available stock. When stock is insufficient, the Zone Office will raise a request to the Admin Office. The Admin Office will control central inventory, manage procurement or replenishment, and distribute stock to Zone Offices.
+
+The platform will provide transparency, flexibility, accountability, and centralized control over every inventory movement and request.
+
+# 2. Business Case
+
+## 2.1 Business Problem
+
+Managing stationery across multiple offices requires coordination between different administrative levels. Without a centralized inventory process, the organization may face the following challenges:
+
+- Limited visibility into available stationery across branches and zones.
+- Difficulty tracking which office requested, received, or consumed stationery.
+- Manual request and approval processes.
+- Risk of duplicate, excessive, or unauthorized requests.
+- Difficulty identifying shortages and planning replenishment.
+- Inconsistent inventory records across different locations.
+- Limited accountability for stock transfers and adjustments.
+- Difficulty generating accurate inventory and usage reports.
+
+These are potential business challenges to validate during the discovery phase.
+
+## 2.2 Proposed Business Solution
+
+Develop a centralized inventory management platform that connects all three office levels through a controlled request, approval, allocation, and distribution workflow.
+
+The system will allow the organization to:
+
+- Maintain a centralized stationery item catalog.
+- Manage separate inventory records for Admin, Zone, and Branch Offices.
+- Submit and process stationery requests digitally.
+- Track every request from submission to delivery.
+- Monitor available, reserved, dispatched, and received quantities.
+- Apply configurable approval and quantity-control rules.
+- Maintain a complete record of every stock movement.
+- Generate reports on inventory, consumption, requests, and distribution.
+- Identify low-stock items and upcoming replenishment needs.
+
+## 2.3 Expected Business Outcomes
+
+| Business Objective | Expected Outcome |
+|---|---|
+| Transparency | All offices can track the status of their requests and relevant inventory records. |
+| Centralized control | Admin Office can monitor inventory across the organization. |
+| Accountability | Every transaction is associated with a user, office, date, and action. |
+| Operational efficiency | Reduce manual communication and repetitive administrative work. |
+| Stock optimization | Reduce unnecessary stock accumulation and avoidable shortages. |
+| Better planning | Use historical consumption data to forecast stationery requirements. |
+| Flexibility | Configure item lists, allocation rules, stock thresholds, and approval policies. |
+| Audit readiness | Maintain traceable records of requests, approvals, transfers, and adjustments. |
+
+# 3. Organizational Hierarchy
+
+The system will follow a three-level organizational structure.
+
+## Level 1: Admin Office
+
+**Role:** Central inventory authority.
+
+The Admin Office is responsible for managing the overall stationery inventory and distributing supplies to Zone Offices.
+
+Key responsibilities:
+- Manage the central warehouse inventory.
+- Create and maintain stationery item catalogs.
+- Receive and review requests from Zone Offices.
+- Approve, reject, or partially approve requests.
+- Allocate stationery to different Zone Offices.
+- Manage stock replenishment and procurement records.
+- Monitor inventory across all zones and branches.
+- Configure inventory rules and access permissions.
+- Generate organization-wide reports.
+
+## Level 2: Zone Office
+
+**Role:** Regional inventory and distribution authority.
+
+Each Zone Office manages its own inventory and serves the Branch Offices assigned to it.
+
+Key responsibilities:
+- Maintain the Zone Office inventory.
+- Receive stationery requests from assigned Branch Offices.
+- Review and approve branch requests according to policy.
+- Fulfill requests using available zone stock.
+- Request additional inventory from the Admin Office when required.
+- Confirm receipt of stock from the Admin Office.
+- Distribute stationery to Branch Offices.
+- Monitor branch-wise requests and inventory.
+- Generate zone-level reports.
+
+## Level 3: Branch Office
+
+**Role:** Stationery requester and local inventory user.
+
+Each Branch Office manages its local stationery requirements and requests supplies from its assigned Zone Office.
+
+Key responsibilities:
+- View the available stationery catalog.
+- Check the branch's available stock, where branch-level stock tracking is enabled.
+- Submit stationery requests to the assigned Zone Office.
+- Specify requested quantities and business justifications.
+- Track request status.
+- Confirm receipt of delivered stationery.
+- View historical requests and received quantities.
+
+# 4. Core Business Workflow
+
+## 4.1 Inventory Distribution Hierarchy
+
+The system will enforce the following distribution structure:
+
+**Admin Office → Zone Office → Branch Office**
+
+Stationery will move down the hierarchy, while inventory requests will move up the hierarchy.
+
+**Request direction:**
+
+Branch Office → Zone Office → Admin Office
+
+**Distribution direction:**
+
+Admin Office → Zone Office → Branch Office
+
+A Branch Office cannot directly request stock from the Admin Office under the standard workflow. Exceptions, if required, must be configurable and permission-controlled.
+
+## 4.2 Branch Office Request Workflow
+
+1. Branch Office user logs in.
+2. User opens the stationery request section.
+3. The system displays the available stationery catalog.
+4. User selects the required items and specifies quantities.
+5. User submits the request with an optional or mandatory justification, based on policy.
+6. The request is forwarded to the assigned Zone Office.
+7. Zone Office reviews the request and checks available stock.
+8. Zone Office can approve, reject, or partially approve the request.
+9. Approved quantities are reserved or prepared for dispatch.
+10. Zone Office dispatches the stationery.
+11. Branch Office receives the delivery and confirms the received quantities.
+12. The system updates the relevant inventory balances and closes the request.
+
+## 4.3 Zone Office Request Workflow
+
+When the Zone Office does not have sufficient stock to fulfill a Branch Office request:
+
+1. Zone Office reviews the branch request.
+2. The system identifies insufficient stock.
+3. Zone Office can partially fulfill the branch request using available stock.
+4. For the remaining quantity, the Zone Office creates a replenishment request to the Admin Office.
+5. Admin Office reviews the request against central stock and allocation rules.
+6. Admin Office approves, rejects, or partially approves the request.
+7. Admin Office prepares and dispatches the approved stock.
+8. Zone Office confirms the received quantities.
+9. Zone Office updates its inventory.
+10. Zone Office fulfills the outstanding Branch Office request.
+
+## 4.4 Admin Office Replenishment Workflow
+
+When central stock is low:
+
+1. The system identifies items that have reached their configured reorder thresholds.
+2. Admin Office receives low-stock notifications.
+3. Admin Office reviews current stock, outstanding requests, and historical usage.
+4. Admin Office creates or records a procurement/replenishment action.
+5. Newly received stock is added to the central inventory after verification.
+6. The system records supplier, purchase reference, quantity, date, and receiving details where applicable.
+7. The inventory becomes available for allocation to Zone Offices.
+
+# 5. User Roles and Permissions
+
+The system should support role-based access control.
+
+| Role | Main Permissions |
+|---|---|
+| System Administrator | Manage users, office hierarchy, roles, permissions, and system configurations. |
+| Admin Inventory Manager | Manage central stock, review zone requests, approve allocations, and view organization-wide inventory. |
+| Admin Approver | Approve or reject requests according to configured approval rules. |
+| Zone Inventory Manager | Manage zone stock, process branch requests, and submit admin requests. |
+| Zone Approver | Review and approve branch requests within the zone. |
+| Branch Requester | View the catalog, create requests, and track request status. |
+| Branch Receiver | Confirm delivered quantities and report discrepancies. |
+| Auditor / Management | View authorized inventory records, transaction histories, and reports. |
+
+Permissions should be configurable by role and office. A user should only see and manage the inventory data permitted for their assigned office and responsibilities.
+
+# 6. Functional Requirements
+
+## 6.1 Dashboard
+
+**FR-01:** The system shall provide role-specific dashboards.
+
+**FR-02:** Admin users shall be able to view organization-wide inventory summaries.
+
+**FR-03:** Zone users shall be able to view zone-level inventory and branch request summaries.
+
+**FR-04:** Branch users shall be able to view their own request history and request statuses.
+
+**FR-05:** Dashboards shall display relevant indicators such as:
+- Total stationery items.
+- Available stock.
+- Low-stock items.
+- Pending requests.
+- Approved requests.
+- Dispatched requests.
+- Outstanding deliveries.
+- Recent inventory transactions.
+
+## 6.2 Stationery Item Management
+
+**FR-06:** Authorized users shall be able to create, update, and deactivate stationery items.
+
+**FR-07:** Each item shall contain:
+- Item name.
+- Item code / SKU.
+- Category.
+- Description.
+- Unit of measurement.
+- Standard pack size, where applicable.
+- Minimum stock level.
+- Reorder level.
+- Maximum stock level, where applicable.
+- Active/inactive status.
+
+Example stationery categories:
+- Paper and notebooks.
+- Pens and pencils.
+- Printing supplies.
+- Files and folders.
+- Desk accessories.
+- Office consumables.
+- Other approved stationery.
+
+## 6.3 Inventory Management
+
+**FR-08:** The system shall maintain separate inventory balances for Admin, Zone, and Branch Offices where stock tracking is enabled.
+
+**FR-09:** Inventory shall distinguish between:
+- Available stock.
+- Reserved stock.
+- Dispatched stock.
+- Received stock.
+- Damaged or unusable stock.
+
+**FR-10:** Every inventory movement shall update the relevant stock ledger.
+
+**FR-11:** Authorized users shall be able to record stock adjustments with a mandatory reason.
+
+**FR-12:** The system shall prevent stock allocation beyond available quantities unless an authorized exception is recorded.
+
+## 6.4 Request Management
+
+**FR-13:** Branch Offices shall be able to submit requests to their assigned Zone Office.
+
+**FR-14:** Zone Offices shall be able to submit requests to the Admin Office.
+
+**FR-15:** Users shall be able to request multiple stationery items in one request.
+
+**FR-16:** Users shall be able to specify item quantities and request justifications.
+
+**FR-17:** The system shall generate a unique request reference number.
+
+**FR-18:** Authorized approvers shall be able to approve, reject, or partially approve requests.
+
+**FR-19:** Approvers shall provide a reason when rejecting or changing requested quantities.
+
+**FR-20:** The system shall support request cancellation before dispatch, subject to permissions and policy.
+
+**FR-21:** The system shall maintain a complete request history.
+
+## 6.5 Stock Transfer and Receiving
+
+**FR-22:** The system shall record stock transfers between authorized office levels.
+
+**FR-23:** Each transfer shall include the sending office, receiving office, item, quantity, dispatch date, and responsible user.
+
+**FR-24:** The receiving office shall confirm the actual quantity received.
+
+**FR-25:** The system shall allow receiving users to record shortages, damaged items, or quantity discrepancies.
+
+**FR-26:** A transfer shall not be considered fully completed until receipt has been confirmed or a discrepancy has been formally recorded.
+
+## 6.6 Notifications
+
+**FR-27:** The system shall notify relevant users when a request is submitted.
+
+**FR-28:** The system shall notify requesters when a request is approved, partially approved, rejected, dispatched, or completed.
+
+**FR-29:** The system shall notify Zone Offices when their stock falls below configured thresholds.
+
+**FR-30:** The system shall notify Admin users about low central stock and pending replenishment requests.
+
+Notifications may be delivered through in-app notifications and email, depending on system configuration.
+
+## 6.7 Reporting and Audit Records
+
+**FR-31:** The system shall provide office-wise inventory reports.
+
+**FR-32:** The system shall provide item-wise stock and movement reports.
+
+**FR-33:** The system shall provide request and fulfillment reports.
+
+**FR-34:** Authorized users shall be able to view historical inventory transactions.
+
+**FR-35:** Reports shall support filtering by date, office, zone, branch, item, category, and status.
+
+**FR-36:** Authorized users shall be able to export reports in common formats such as Excel and PDF.
+
+# 7. Transparency and Control Mechanisms
+
+Transparency and accountability are core requirements of this system.
+
+## 7.1 End-to-End Request Tracking
+
+Every request shall have a unique reference number and a visible timeline.
+
+Example:
+
+**Request ID:** ST-REQ-2026-00125
+
+| Timeline | Activity | Responsible Office |
+|---|---|---|
+| 02 Nov 2026 | Request submitted | Branch Office |
+| 02 Nov 2026 | Request reviewed | Zone Office |
+| 03 Nov 2026 | Partially approved | Zone Office |
+| 03 Nov 2026 | Remaining quantity requested | Zone Office |
+| 04 Nov 2026 | Replenishment approved | Admin Office |
+| 05 Nov 2026 | Stock dispatched | Admin Office |
+| 06 Nov 2026 | Stock received | Zone Office |
+| 07 Nov 2026 | Branch delivery completed | Zone Office |
+
+The dates above are illustrative.
+
+## 7.2 Audit Trail
+
+The system shall automatically record:
+
+- Who created a request.
+- Who reviewed or approved it.
+- Who changed the requested quantity.
+- Who dispatched the stock.
+- Who confirmed receipt.
+- When each action occurred.
+- Previous and updated values for stock adjustments.
+- Reasons for rejection, cancellation, or manual adjustment.
+
+Audit records should be tamper-resistant and available only to authorized users.
+
+## 7.3 Inventory Visibility
+
+Users should see inventory information relevant to their permissions.
+
+For example:
+- Branch Office: Its own stock and branch requests.
+- Zone Office: Zone stock and assigned branch requests.
+- Admin Office: Central inventory and consolidated organizational inventory.
+
+Management and audit users may receive wider visibility through separate read-only permissions.
+
+## 7.4 Approval Controls
+
+The system should support configurable controls such as:
+
+- Maximum quantity per request.
+- Monthly or periodic allocation limits.
+- Office-wise stock allocation.
+- Approval thresholds based on quantity or estimated value.
+- Mandatory justification for exceptional requests.
+- Additional approval for high-value or unusual requests.
+- Restrictions on who can adjust inventory.
+
+# 8. Business Rules
+
+| Rule ID | Business Rule |
+|---|---|
+| BR-01 | Every Branch Office must be assigned to a Zone Office. |
+| BR-02 | Every Zone Office must be assigned to an Admin Office or central inventory authority. |
+| BR-03 | Branch requests must go to the assigned Zone Office by default. |
+| BR-04 | Zone requests must go to the Admin Office by default. |
+| BR-05 | Stock must be available or formally allocated before dispatch. |
+| BR-06 | Partial fulfillment must be supported. |
+| BR-07 | Rejected requests must include a reason. |
+| BR-08 | Received quantities must be confirmed by the receiving office. |
+| BR-09 | Every stock adjustment must include a reason and responsible user. |
+| BR-10 | Inventory transactions must not be permanently deleted through normal user operations. |
+| BR-11 | Reorder thresholds and allocation limits must be configurable. |
+| BR-12 | Users must not access or modify inventory outside their assigned permissions. |
+
+# 9. Key System Modules
+
+The proposed platform should include the following modules:
+
+1. **Dashboard** — Role-based overview of inventory, requests, alerts, and activities.
+2. **Office & Organization Management** — Manage Admin, Zone, and Branch Office hierarchy.
+3. **User & Role Management** — Manage users, permissions, and office assignments.
+4. **Stationery Catalog** — Maintain item details, categories, units, and stock policies.
+5. **Inventory Management** — Monitor available stock and inventory balances by office.
+6. **Stationery Request Management** — Submit, review, approve, reject, and track requests.
+7. **Stock Transfer Management** — Manage dispatch, delivery, receipt, and discrepancies.
+8. **Procurement & Replenishment** — Record central purchases and stock replenishment.
+9. **Notifications** — Send alerts and workflow updates.
+10. **Reports & Analytics** — Generate inventory, usage, request, and audit reports.
+11. **Audit Trail** — Maintain a chronological record of user actions and inventory transactions.
+12. **System Settings** — Configure thresholds, approval rules, allocation policies, and other system settings.
+
+# 10. Reporting Requirements
+
+The platform should provide the following reports:
+
+| Report | Purpose |
+|---|---|
+| Central Inventory Report | View total stock available at the Admin Office. |
+| Zone Inventory Report | Monitor stock by Zone Office. |
+| Branch Inventory Report | Monitor stock by Branch Office, where enabled. |
+| Item-Wise Stock Report | View the stock balance of each stationery item across offices. |
+| Request History Report | Review all submitted requests and their statuses. |
+| Pending Request Report | Identify requests waiting for action. |
+| Distribution Report | Track how much stationery has been distributed to each office. |
+| Consumption Report | Analyze stationery usage over a selected period. |
+| Low Stock Report | Identify items requiring replenishment. |
+| Stock Adjustment Report | Review manual corrections and discrepancies. |
+| Audit Report | Review user activities and inventory transaction histories. |
+
+# 11. Non-Functional Requirements
+
+**Security**
+- Secure login and role-based access control.
+- Office-level data access restrictions.
+- Session management and secure password handling.
+- Protected audit records.
+
+**Performance**
+- Dashboards and inventory lists should load efficiently.
+- Search and filter functions should work across large item and transaction records.
+- The platform should support concurrent users across multiple offices.
+
+**Usability**
+- Simple and consistent interface for all office levels.
+- Clear request statuses and action buttons.
+- Responsive design for desktop, tablet, and mobile use.
+- Easy-to-understand inventory and reporting views.
+
+**Scalability**
+- The system should support adding new zones and branches.
+- New stationery categories and items should be configurable.
+- Approval policies should be adaptable as the organization grows.
+
+**Reliability**
+- Inventory transactions should be recorded accurately.
+- Stock balances should remain consistent during simultaneous requests and transfers.
+- Regular data backup and recovery mechanisms should be supported.
+
+# 12. Suggested Request Statuses
+
+A consistent status model will make the workflow easier to understand.
+
+| Status | Meaning |
+|---|---|
+| Draft | Request has been created but not submitted. |
+| Submitted | Request has been sent to the next office level. |
+| Under Review | Request is being reviewed. |
+| Approved | Full requested quantity has been approved. |
+| Partially Approved | Only part of the requested quantity has been approved. |
+| Rejected | Request has been rejected. |
+| Awaiting Stock | Approved request is waiting for available inventory. |
+| Ready for Dispatch | Stock is prepared for delivery. |
+| Dispatched | Stock has left the sending office. |
+| Partially Received | Some, but not all, dispatched quantities have been received. |
+| Received | Receiving office has confirmed delivery. |
+| Completed | Request fulfillment is complete. |
+| Cancelled | Request has been cancelled according to policy. |
+
+# 13. Key Performance Indicators (KPIs)
+
+The organization can measure the effectiveness of the platform through:
+
+- Average request processing time.
+- Average fulfillment time.
+- Percentage of requests fulfilled in full.
+- Percentage of requests fulfilled within the target timeframe.
+- Number of pending and overdue requests.
+- Frequency of stationery stockouts.
+- Inventory accuracy rate.
+- Stock adjustment and discrepancy rate.
+- Monthly stationery consumption by office.
+- Stock utilization and replenishment efficiency.
+
+# 14. Suggested Implementation Phases
+
+**Phase 1 — Core Inventory & Organization Setup**
+- Office hierarchy configuration.
+- User and role management.
+- Stationery catalog.
+- Inventory setup.
+- Admin and Zone inventory dashboards.
+
+**Phase 2 — Request & Distribution Workflow**
+- Branch-to-Zone requests.
+- Zone-to-Admin requests.
+- Approval and rejection workflows.
+- Stock reservation and transfer.
+- Dispatch and receiving confirmation.
+
+**Phase 3 — Transparency & Reporting**
+- Request tracking timeline.
+- Audit trail.
+- Inventory reports.
+- Notifications.
+- Export functionality.
+
+**Phase 4 — Advanced Inventory Control**
+- Reorder alerts.
+- Allocation limits.
+- Consumption analytics.
+- Demand forecasting.
+- Advanced approval policies.
+- Procurement integration, if required.
+
+# 15. Success Criteria
+
+The project will be considered successful when:
+
+1. All Admin, Zone, and Branch Offices can operate under one configured organizational hierarchy.
+2. Branch Offices can submit requests to their assigned Zone Offices.
+3. Zone Offices can fulfill branch requests or request additional stock from Admin.
+4. Admin Office can control central inventory and allocate stock to zones.
+5. Every request can be tracked from submission through final receipt.
+6. Every inventory movement is recorded with responsible users and timestamps.
+7. Stock balances are updated accurately after approvals, dispatches, receipts, and adjustments.
+8. Authorized management users can view consolidated inventory and distribution reports.
+9. The organization can identify low stock, pending requests, and inventory discrepancies.
+
+# 16. Assumptions and Items to Confirm
+
+The following points should be finalized during requirement validation:
+
+1. **Branch stock tracking:** Should each Branch Office maintain its own physical inventory balance, or only record received stationery?
+2. **Approval authority:** Does every request require manager approval, or can designated inventory officers approve requests directly?
+3. **Allocation policy:** Will stationery be allocated through monthly quotas, predefined limits, or individual requests?
+4. **Procurement:** Should procurement and supplier management be part of the platform, or will the system only record stock received from purchases?
+5. **Consumption tracking:** Should the system track stationery distributed to departments or individual employees within a Branch Office?
+6. **Emergency requests:** Should Branch Offices have an emergency request process with additional approval?
+7. **Physical verification:** Is periodic physical stock counting required, including discrepancy reporting?
+8. **Multi-unit support:** Should items support units and pack conversions, such as 1 box = 10 reams or 1 pack = 12 pens?
+
+---
+
+# 17. Overall Business Vision
+
+The goal is to establish a transparent, accountable, and controlled stationery inventory ecosystem across the organization.
+
+Rather than treating each office as an independent inventory point, the system will connect all offices through a unified hierarchy.
+
+The Admin Office maintains central control, Zone Offices manage regional distribution, and Branch Offices receive the supplies they need through a structured request process.
+
+Every request, approval, stock movement, and delivery will be digitally recorded, creating a reliable source of information for operational teams, management, and auditors.
+
+**Core principle: Every item should be traceable, every request should be accountable, and every office should have visibility into the inventory information relevant to its responsibilities.**
