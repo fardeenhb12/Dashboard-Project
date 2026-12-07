@@ -92,7 +92,8 @@ BRD.txt                       source business requirements (unchanged)
   PULL_REQUEST_TEMPLATE.md
   CODEOWNERS
   workflows/ci.yml
-  workflows/guard-protected.yml
+  workflows/guard.yml          trusted gate, runs on pull_request_target
+  workflows/guard-protected.yml  bootstrap gate, removed after guard.yml lands
 docs/
   superpowers/specs/          design docs (this file)
   specs/                      product specs, one per feature area
