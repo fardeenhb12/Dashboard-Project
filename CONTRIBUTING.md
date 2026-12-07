@@ -21,7 +21,8 @@ npm run dev
 6. **PR.** Link the issue with `Closes #12`. Fill every template section.
 7. **Review.** Required check `verify` must be green. Protected paths also need
    the `human-approved` label.
-8. **Merge.** Squash, delete the branch. The worklog updates automatically.
+8. **Merge.** Squash, delete the branch. `npm run worklog` shows the line on
+   `main`; nothing is written by a bot.
 
 ## Definition of done
 
@@ -29,7 +30,7 @@ npm run dev
 - `npm run verify` passes; output pasted.
 - Tests cover the new behavior and failed before the change.
 - Docs and spec updated when behavior changed.
-- Board card closed; worklog line appears after merge.
+- Board card closed; `npm run worklog` shows the merge line.
 
 ## Protected paths
 

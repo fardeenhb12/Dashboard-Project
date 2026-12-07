@@ -34,8 +34,7 @@ Runs lint, typecheck, tests, and build in order. CI runs the same command.
 ## For agents
 
 Read `AGENTS.md` first. Read `CONTRIBUTING.md` for the human process.
-Session handoffs live in `docs/status/`; the merge log is
-`docs/status/WORKLOG.md`.
+Session handoffs live in `docs/status/`; `npm run worklog` lists the last merges.
 
 Project skills are not committed. Restore:
 
@@ -53,7 +52,7 @@ npx skills@latest add mattpocock/skills -a antigravity
 | `docs/adr/` | Architecture decisions |
 | `docs/superpowers/specs/` | Process design |
 | `docs/superpowers/plans/` | Implementation plans |
-| `docs/status/WORKLOG.md` | Merged-change log |
+| `docs/status/` | Per-agent session notes; `npm run worklog` lists merges |
 
 ## License
 
