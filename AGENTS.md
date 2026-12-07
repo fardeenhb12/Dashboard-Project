@@ -32,7 +32,7 @@ built from `BRD.txt`. React 19 + TypeScript + Vite. Synthetic data only.
 
 ## End of session
 
-Always finish with all four:
+Always finish with all five:
 
 1. Commit and push the branch.
 2. Open or update the PR. Link the issue with `Closes #12`.

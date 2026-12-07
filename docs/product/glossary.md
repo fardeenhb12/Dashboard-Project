@@ -21,6 +21,6 @@ One term per thing. Specs, tickets, code, and UI copy use these words exactly.
 | Unit of measurement | The unit a quantity is expressed in (ream, box, piece). |
 | Reorder level | The balance at which an item becomes low-stock and needs replenishment. |
 | Minimum stock level | The floor a balance should not drop below without a flag. |
-| Worklog | `docs/status/WORKLOG.md`, one line per merged PR. |
+| Worklog | `npm run worklog`, one line per merged PR, generated from git history. |
 | Ticket | A GitHub issue with acceptance criteria and a spec link. |
-| Protected path | A file whose PR needs the `human-approved` label. |
+| Protected path | A file whose PR needs the `human-approved` label; listed in `CONTRIBUTING.md`. |

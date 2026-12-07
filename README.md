@@ -29,7 +29,8 @@ npm run dev
 npm run verify
 ```
 
-Runs lint, typecheck, tests, and build in order. CI runs the same command.
+Runs lint, typecheck, tests, the guard regression test, and build in order.
+CI runs the same command.
 
 ## For agents
 

@@ -39,13 +39,47 @@ for milestone in "${milestones[@]}"; do
 done
 
 echo "== ruleset =="
-ruleset_names=$(gh api "repos/$REPO/rulesets" --jq '.[].name' 2>/dev/null || true)
-if grep -qxF "main-protection" <<<"$ruleset_names"; then
-  echo "  main-protection (exists)"
+ruleset_id=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main-protection") | .id' 2>/dev/null | head -n 1 || true)
+if [[ -n "$ruleset_id" ]]; then
+  gh api -X PUT "repos/$REPO/rulesets/$ruleset_id" --input scripts/ruleset.json >/dev/null
+  echo "  main-protection (updated)"
 else
   gh api -X POST "repos/$REPO/rulesets" --input scripts/ruleset.json >/dev/null
+  ruleset_id=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main-protection") | .id')
   echo "  main-protection (created)"
 fi
+
+echo "== ruleset read-back =="
+ruleset=$(gh api "repos/$REPO/rulesets/$ruleset_id")
+check() { # name expected actual
+  if [[ "$2" != "$3" ]]; then
+    echo "  FAIL $1: expected $2, got $3"
+    exit 1
+  fi
+  echo "  $1: $3"
+}
+check "enforcement" "active" "$(jq -r '.enforcement' <<<"$ruleset")"
+check "rule types" "deletion,non_fast_forward,pull_request,required_status_checks" \
+  "$(jq -r '[.rules[].type] | sort | join(",")' <<<"$ruleset")"
+check "required checks" "guard,verify" \
+  "$(jq -r '[.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | sort | join(",")' <<<"$ruleset")"
+check "merge methods" "squash" \
+  "$(jq -r '[.rules[] | select(.type == "pull_request") | .parameters.allowed_merge_methods[]] | sort | join(",")' <<<"$ruleset")"
+check "strict checks" "true" \
+  "$(jq -r '.rules[] | select(.type == "required_status_checks") | .parameters.strict_required_status_checks_policy' <<<"$ruleset")"
+check "bypass actors" "0" "$(jq -r '.bypass_actors | length' <<<"$ruleset")"
+
+echo "== repo merge settings =="
+gh api -X PATCH "repos/$REPO" \
+  -F allow_squash_merge=true \
+  -F allow_merge_commit=false \
+  -F allow_rebase_merge=false \
+  -F delete_branch_on_merge=true >/dev/null
+settings=$(gh api "repos/$REPO")
+check "squash merge" "true" "$(jq -r '.allow_squash_merge' <<<"$settings")"
+check "merge commits" "false" "$(jq -r '.allow_merge_commit' <<<"$settings")"
+check "rebase merge" "false" "$(jq -r '.allow_rebase_merge' <<<"$settings")"
+check "delete branch on merge" "true" "$(jq -r '.delete_branch_on_merge' <<<"$settings")"
 
 echo "== board =="
 project_number=$(gh project list --owner "$OWNER" --format json --jq \
@@ -85,5 +119,38 @@ gh api graphql -f query='
     }) { projectV2Field { ... on ProjectV2SingleSelectField { id } } }
   }' -f fieldId="$field_id" >/dev/null
 echo "  statuses set"
+
+echo "== board workflows =="
+workflows=$(gh api graphql -f query='
+  query($owner: String!, $number: Int!) {
+    user(login: $owner) {
+      projectV2(number: $number) {
+        workflows(first: 20) { nodes { name enabled } }
+      }
+    }
+  }' -f owner="$OWNER" -F number="$project_number" \
+  --jq '.data.user.projectV2.workflows.nodes[] | [.name, (.enabled | tostring)] | @tsv')
+required_workflows=(
+  "Item added to project"
+  "Pull request linked to issue"
+  "Item closed"
+)
+missing=0
+for name in "${required_workflows[@]}"; do
+  enabled=$(awk -F'\t' -v n="$name" '$1 == n { print $2 }' <<<"$workflows")
+  if [[ "$enabled" == "true" ]]; then
+    echo "  $name (enabled)"
+  else
+    echo "  $name (DISABLED)"
+    missing=1
+  fi
+done
+echo "  Also set auto-add: project menu > Workflows > Auto-add to project, filter 'is:issue is:open'."
+if (( missing )); then
+  echo "ACTION REQUIRED: enable the disabled workflows in the project UI:"
+  echo "  https://github.com/users/$OWNER/projects/$project_number/workflows"
+  echo "  The GraphQL API has no mutation to enable a built-in workflow."
+  exit 1
+fi
 
 echo "DONE"

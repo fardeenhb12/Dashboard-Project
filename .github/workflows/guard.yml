@@ -1,0 +1,49 @@
+name: guard
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the trusted base definition
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Evaluate protected paths
+        id: evaluate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set +e
+          bash scripts/guard.sh
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Report guard on the pull request head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CODE: ${{ steps.evaluate.outputs.code }}
+        run: |
+          if [ "$CODE" = "0" ]; then
+            state=success
+            description="No protected paths without human approval"
+          else
+            state=failure
+            description="Protected paths changed without the human-approved label"
+          fi
+          gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" \
+            -f state="$state" -f context="guard" -f description="$description" >/dev/null
+          [ "$CODE" = "0" ]
