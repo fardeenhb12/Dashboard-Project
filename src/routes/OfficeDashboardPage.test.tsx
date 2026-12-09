@@ -110,7 +110,10 @@ describe("office dashboards", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Inventory" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Active view: North Branch 1/)).toBeInTheDocument();
+    expect(await screen.findByText("Branch · North Branch 1")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("table", { name: "Stationery inventory" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to dashboard" })).toHaveAttribute(
       "href",
       "/branch?office=branch-north-1&range=7&stock=on",
@@ -411,6 +414,8 @@ describe("office dashboards", () => {
       expect(status).toHaveTextContent("Some dashboard indicators could not load."),
     );
     expect(status).not.toHaveTextContent("Dashboard refreshed");
-    expect(screen.getByRole("link", { name: /^Available stock/ })).toHaveTextContent("20");
+    expect(screen.getByRole("link", { name: /^Available stock/ })).toHaveTextContent(
+      "20",
+    );
   });
 });

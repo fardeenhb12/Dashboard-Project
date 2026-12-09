@@ -435,3 +435,29 @@ a {
     order: 1;
   }
 }
+
+.inventory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.inventory-table th.num,
+.inventory-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.inventory-status {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: #fff4e5;
+  color: #8a5300;
+  font-size: 0.75rem;
+  font-weight: 600;
+}

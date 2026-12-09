@@ -1,20 +1,28 @@
+import { DemoNavigation } from "./components/DemoNavigation";
 import { Link } from "./app/Link";
 import { isListRoute } from "./app/listRoutes";
 import { useLocation } from "./app/location";
 import type { DashboardRepository } from "./domain/dashboard";
-import { DashboardPage } from "./routes/DashboardPage";
-import { ListPage } from "./routes/ListPage";
-import { DemoNavigation } from "./components/DemoNavigation";
-import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
+import type { InventoryRepository } from "./domain/inventory";
 import type { OfficeDashboardRepository } from "./domain/officeDashboard";
+import { DashboardPage } from "./routes/DashboardPage";
+import { InventoryPage } from "./routes/InventoryPage";
+import { ListPage } from "./routes/ListPage";
+import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
 
 export interface AppProps {
   repository?: DashboardRepository;
-  now?: () => Date;
+  inventoryRepository?: InventoryRepository;
   officeRepository?: OfficeDashboardRepository;
+  now?: () => Date;
 }
 
-export default function App({ repository, officeRepository, now }: AppProps = {}) {
+export default function App({
+  repository,
+  inventoryRepository,
+  officeRepository,
+  now,
+}: AppProps = {}) {
   const { pathname } = useLocation();
 
   let page;
@@ -28,6 +36,8 @@ export default function App({ repository, officeRepository, now }: AppProps = {}
         now={now}
       />
     );
+  } else if (pathname === "/inventory") {
+    page = <InventoryPage repository={inventoryRepository} now={now} />;
   } else if (isListRoute(pathname)) {
     page = <ListPage route={pathname} />;
   } else
