@@ -56,8 +56,25 @@ describe("TransactionsPanel", () => {
     expect(cells[4]).toHaveTextContent("out");
   });
 
+  test("each column header carries the same column class as its cells, so the mobile collapse hides both", () => {
+    render(<TransactionsPanel rows={[row(1)]} filters={DEFAULT_FILTERS} />);
+
+    const headers = screen.getAllByRole("columnheader");
+    const cells = within(dataRows()[0]).getAllByRole("cell");
+
+    expect(headers).toHaveLength(cells.length);
+    headers.forEach((header, index) => {
+      expect(header.className).not.toBe("");
+      expect(header.className).toBe(cells[index].className);
+    });
+  });
+
   test("every row reaches the ledger through its item link with the active filters", () => {
-    const filters = { ...DEFAULT_FILTERS, zone: "zone-south" as const, range: "30" as const };
+    const filters = {
+      ...DEFAULT_FILTERS,
+      zone: "zone-south" as const,
+      range: "30" as const,
+    };
 
     render(<TransactionsPanel rows={[row(1), row(2)]} filters={filters} />);
 
