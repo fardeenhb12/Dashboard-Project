@@ -9,9 +9,11 @@ describe("App routes", () => {
     resetLocation("/");
   });
 
-  test("every minimal list route renders its heading, empty state, zone label, and return link", () => {
-    const routes = Object.entries(LIST_ROUTES);
-    expect(routes).toHaveLength(4);
+  test("the placeholder list routes render heading, empty state, zone label, and return link", () => {
+    const routes = Object.entries(LIST_ROUTES).filter(
+      ([route]) => route !== "/inventory",
+    );
+    expect(routes).toHaveLength(3);
 
     for (const [route, meta] of routes) {
       resetLocation(`${route}?status=low&zone=zone-north&range=30`);
@@ -29,6 +31,18 @@ describe("App routes", () => {
       expect(backLink).toHaveAttribute("href", "/?zone=zone-north&range=30");
       unmount();
     }
+  });
+
+  test("/inventory renders the real catalog instead of the placeholder", async () => {
+    resetLocation("/inventory");
+    render(<App />);
+
+    expect(
+      await screen.findByRole("table", { name: "Stationery inventory" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/nothing to show for this view yet/i),
+    ).not.toBeInTheDocument();
   });
 
   test("every anchor on the dashboard points to one of the four list routes", async () => {
