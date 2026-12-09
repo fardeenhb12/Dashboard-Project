@@ -1,6 +1,6 @@
 # Spec: Request workflow — Branch → Zone, Zone → Admin
 
-**Status:** Draft for approval
+**Status:** Approved for implementation — Fardeen, 2026-12-09
 **Issue:** #38
 **Milestone:** M2 Request workflow
 **BRD:** §3, §4.2–4.4, §5, §6.3–6.5, §7.1–7.4, §8 (BR-01–BR-12), §12
@@ -58,7 +58,7 @@ implementer's call.
 
 ## 3. Roles and permissions
 
-Binding matrix, subject to approval of the proposed defaults in §16. Visibility
+Binding matrix, using the approved v1 choices in §16. Visibility
 does not grant action rights; every action also checks its office and direction.
 
 | Action | Br. Requester | Br. Receiver | Zone Approver | Zone Inv. Mgr | Admin Approver | Admin Inv. Mgr | Auditor | Sys Admin |
@@ -99,14 +99,14 @@ Rules:
   seeing it, or not being its creator, grants no decision right. A visible record
   with the wrong decision role/direction returns `forbidden_role`; an invisible
   record still returns not-found.
-- **Exception capability (proposed OD-1 default).** `approveBeyondAvailableStock`
+- **Exception capability (approved OD-1 default).** `approveBeyondAvailableStock`
   is eligible only for the four deciding roles above, and only with an explicit
   actor grant at the fulfilling office (`request.toOfficeId`). It is off/ungranted
   by default; role membership, Admin-wide visibility, and System Administrator
   configuration access never imply it. A grant does not bypass decision scope,
-  no-self-approval, or the mandatory exception reason. OD-1 remains unanswered;
-  this defines a proposed grant rule, not permission to enable it.
-- **Receiving authority (proposed clarification pending Fardeen's approval).**
+  no-self-approval, or the mandatory exception reason. OD-1 approves this grant
+  rule, not an automatic grant to any demo actor.
+- **Receiving authority (approved v1 clarification).**
   Confirm receipt and record/resolve discrepancies require
   `actor.officeId === request.fromOfficeId`: Branch Receiver for a branch
   request, Zone Inventory Manager for replenishment. A Zone Approver alone has
@@ -620,7 +620,7 @@ contrary to them.
 - [ ] `npm run verify` passes with its output in the PR; new behaviour has tests
       that failed first.
 
-### 14.1 Projection and receipt examples (proposed defaults)
+### 14.1 Projection and receipt examples (approved v1 defaults)
 
 Use dispatched quantity 10 on each line; quantities below are actual totals.
 Apply §4.2 first-match order after each command, not a manually assigned status.
@@ -664,18 +664,19 @@ before implementation.
     silently changes a branch request; the zone decides.
 11. **Drafts are discarded, not cancelled**, and consume no reference.
 
-## 16. Decisions needing human approval
+## 16. Approved v1 policy decisions
 
-None of these is settled by the BRD. Each changes what gets built, so the spec
-takes the recommended default and asks for a yes before tickets are cut.
-**OD-1 … OD-8 are all still awaiting Fardeen.** The exception-capability and
-receiving-authority clarifications in §3, including removing the Zone Approver's
-standalone receiving right, are proposed defaults for that approval, not
-human-approved business policy. The receiving rule follows BRD's existing
-receiving roles without inventing a branch manager; if rejected, revise the
-matrix, guards, transitions, and examples together before implementation.
+These choices were not settled by the BRD. On 2026-12-09, Fardeen selected
+**“Approve defaults (Recommended)”** after being shown OD-1…OD-8 and the receiving
+authority rule. All eight choices below, the default-ungranted scoped exception
+capability, and the Branch Receiver / Zone Inventory Manager receiving rule in
+§3 are approved for v1. A Zone Approver alone has no receiving authority.
 
-| ID | Question | Recommended default | Cost if reversed |
+This approves the design, not a grant to any actor or a production access-control
+system. Q-01…Q-08 remain configurable with their existing documented defaults;
+this does not answer or change those separate questions.
+
+| ID | Question | Approved v1 choice | Cost if reversed |
 |---|---|---|---|
 | OD-1 | May an approver approve beyond available stock (the FR-12 exception), or is approval capped at stock? | Allow only with explicit `approveBeyondAvailableStock` grant at the fulfilling office to an eligible deciding role (§3), default ungranted, and a reason; excess sits in Awaiting Stock | If capped, Awaiting Stock is unreachable and BRD FR-12's exception path is dropped |
 | OD-2 | May the requester cancel after approval, before dispatch? | Yes, with a reason; the fulfilling office may also cancel what it cannot serve | If no, only the fulfilling office can cancel, and the requester must ask them to |
@@ -686,8 +687,8 @@ matrix, guards, transitions, and examples together before implementation.
 | OD-7 | Does stock arriving auto-reserve for waiting requests? | No; the fulfilling office presses *Reserve available*, so the action is logged and visible | Auto-reserve needs a queue order and a fair-share rule, and is harder to explain |
 | OD-8 | Is more than one dispatch per request needed in v1? | No; one dispatch, ships all reserved units | Split shipment needs per-batch receipt, partial dispatch status, and a batch model |
 
-If OD-4 or OD-8 is answered "yes", §4.2, §7 and the status list need a revision
-before implementation.
+If a later decision changes OD-4 or OD-8 to "yes", revise §4.2, §7 and the status
+list before implementing that variant.
 
 ## 17. Proposed implementation tickets
 
