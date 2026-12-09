@@ -1,17 +1,22 @@
-import { Link } from "../app/Link";
 import type { DashboardFilters } from "../app/dashboardFilters";
-import { INDICATOR_LABELS, indicatorHref } from "../app/dashboardView";
 import type { IndicatorResult } from "../domain/dashboard";
+import { IndicatorCard } from "./IndicatorCard";
 
 export interface IndicatorGridProps {
   indicators?: IndicatorResult[];
   filters: DashboardFilters;
   loading: boolean;
+  onRetry: () => void;
 }
 
 const SKELETON_COUNT = 7;
 
-export function IndicatorGrid({ indicators, filters, loading }: IndicatorGridProps) {
+export function IndicatorGrid({
+  indicators,
+  filters,
+  loading,
+  onRetry,
+}: IndicatorGridProps) {
   if (loading && !indicators) {
     return (
       <ul className="indicator-grid" aria-label="Key indicators" aria-busy="true">
@@ -30,12 +35,12 @@ export function IndicatorGrid({ indicators, filters, loading }: IndicatorGridPro
     <ul className="indicator-grid" aria-label="Key indicators">
       {(indicators ?? []).map((result) => (
         <li key={result.id}>
-          <Link className="indicator-card" to={indicatorHref(result.id, filters)}>
-            <span className="indicator-label">{INDICATOR_LABELS[result.id]}</span>
-            <span className="indicator-value">
-              {"error" in result ? "—" : result.value}
-            </span>
-          </Link>
+          <IndicatorCard
+            id={result.id}
+            result={result}
+            filters={filters}
+            onRetry={onRetry}
+          />
         </li>
       ))}
     </ul>

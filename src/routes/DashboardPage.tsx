@@ -12,6 +12,7 @@ import { FilterBar } from "../components/FilterBar";
 import { IndicatorGrid } from "../components/IndicatorGrid";
 import { TransactionsPanel } from "../components/TransactionsPanel";
 import { createMockDashboardRepository } from "../data/dashboardRepository";
+import { MINUTE_MS } from "../data/time";
 import type { DashboardRepository, DashboardSnapshot } from "../domain/dashboard";
 
 export interface DashboardPageProps {
@@ -90,16 +91,30 @@ export function DashboardPage({
   const isLoading = loadState?.key !== requestKey;
   const snapshot = loadState?.snapshot ?? null;
   const error = loadState?.key === requestKey ? loadState.error : null;
+  const stale =
+    snapshot !== null &&
+    now().getTime() - Date.parse(snapshot.generatedAt) > 15 * MINUTE_MS;
+  const updatedAt = snapshot
+    ? new Date(snapshot.generatedAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
 
   return (
     <main className="page-shell">
       <header className="dashboard-header">
         <h1>Admin dashboard</h1>
-        <FilterBar
-          filters={filters}
-          onChange={handleFiltersChange}
-          onRefresh={handleRefresh}
-        />
+        <div className="dashboard-controls">
+          <FilterBar
+            filters={filters}
+            onChange={handleFiltersChange}
+            onRefresh={handleRefresh}
+          />
+          {stale && (
+            <p className="refresh-meta">Updated {updatedAt}</p>
+          )}
+        </div>
       </header>
 
       {error && (
@@ -115,6 +130,7 @@ export function DashboardPage({
         indicators={snapshot?.indicators}
         filters={filters}
         loading={isLoading}
+        onRetry={handleRefresh}
       />
 
       <div className="dashboard-panels">

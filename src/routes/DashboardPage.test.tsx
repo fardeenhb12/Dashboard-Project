@@ -266,6 +266,22 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: /total items/i })).toHaveTextContent("22");
   });
 
+  test("shows an Updated time next to Refresh when data is older than 15 minutes", async () => {
+    renderDashboard(
+      createMockDashboardRepository({ now: NOW, staleMinutes: 20 }),
+    );
+
+    await screen.findByRole("link", { name: /total items/i });
+    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
+  });
+
+  test("does not show an Updated time for fresh data", async () => {
+    renderDashboard();
+
+    await screen.findByRole("link", { name: /total items/i });
+    expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
+  });
+
   test("re-reads the snapshot on window focus", async () => {
     const baseRepo = createMockDashboardRepository({ now: NOW });
     const getSnapshot = vi.fn(baseRepo.getSnapshot);

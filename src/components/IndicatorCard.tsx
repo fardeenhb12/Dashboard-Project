@@ -1,0 +1,88 @@
+import { Link } from "../app/Link";
+import type { DashboardFilters } from "../app/dashboardFilters";
+import { INDICATOR_LABELS, indicatorHref } from "../app/dashboardView";
+import type { IndicatorId, IndicatorResult } from "../domain/dashboard";
+
+export interface IndicatorCardProps {
+  id: IndicatorId;
+  result: IndicatorResult;
+  filters: DashboardFilters;
+  onRetry: () => void;
+}
+
+const INDICATOR_UNITS: Record<IndicatorId, string> = {
+  totalItems: "items",
+  availableStock: "units",
+  lowStock: "items",
+  pendingRequests: "requests",
+  approvedRequests: "requests",
+  dispatchedRequests: "requests",
+  outstandingDeliveries: "deliveries",
+};
+
+const EMPTY_COPY: Record<IndicatorId, string> = {
+  totalItems: "No items in catalog",
+  availableStock: "No stock recorded",
+  lowStock: "All items above reorder level",
+  pendingRequests: "No requests waiting",
+  approvedRequests: "Nothing approved awaiting dispatch",
+  dispatchedRequests: "No stock in transit",
+  outstandingDeliveries: "All deliveries received",
+};
+
+const STATUS_COPY = {
+  ok: null,
+  warning: "Needs attention",
+  critical: "Urgent",
+} as const;
+
+export function IndicatorCard({
+  id,
+  result,
+  filters,
+  onRetry,
+}: IndicatorCardProps) {
+  const label = INDICATOR_LABELS[id];
+
+  if ("error" in result) {
+    return (
+      <div className="indicator-card indicator-card-error">
+        <span className="indicator-label">{label}</span>
+        <p className="indicator-message">
+          Could not load {label}. Try again.
+        </p>
+        <button type="button" className="btn" onClick={onRetry}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const empty = result.value === 0;
+  const copy = empty ? EMPTY_COPY[id] : String(result.value);
+  const accessibleName = empty
+    ? EMPTY_COPY[id]
+    : `${label}, ${result.value} ${INDICATOR_UNITS[id]}`;
+  const status = STATUS_COPY[result.status];
+
+  return (
+    <Link
+      className="indicator-card"
+      to={indicatorHref(id, filters)}
+      aria-label={accessibleName}
+    >
+      <span className="indicator-label">{label}</span>
+      <span className={empty ? "indicator-message" : "indicator-value"}>
+        {copy}
+      </span>
+      {status && (
+        <span className={`indicator-status indicator-status-${result.status}`}>
+          <span className="indicator-status-icon" aria-hidden="true">
+            !
+          </span>
+          {status}
+        </span>
+      )}
+    </Link>
+  );
+}
