@@ -60,10 +60,10 @@ export function IndicatorCard({
 
   const empty = result.value === 0;
   const copy = empty ? EMPTY_COPY[id] : String(result.value);
-  const accessibleName = empty
-    ? EMPTY_COPY[id]
-    : `${label}, ${result.value} ${INDICATOR_UNITS[id]}`;
   const status = STATUS_COPY[result.status];
+  const accessibleName = empty
+    ? `${label}, ${EMPTY_COPY[id]}`
+    : `${label}, ${result.value} ${INDICATOR_UNITS[id]}${status ? `, ${status}` : ""}`;
 
   return (
     <Link
