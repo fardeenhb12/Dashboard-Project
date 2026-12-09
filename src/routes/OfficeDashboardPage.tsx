@@ -102,9 +102,16 @@ export function OfficeDashboardPage({
   const loading = loadState?.requestKey !== requestKey;
   const snapshot = loadState?.viewKey === viewKey ? loadState.snapshot : null;
   const error = loadState?.requestKey === requestKey ? loadState.error : null;
+  const partialError = snapshot?.indicators.some((indicator) => "error" in indicator);
   const announcement =
     error ??
-    (!loading && snapshot && manualKey === requestKey ? "Dashboard refreshed" : "");
+    (!loading && snapshot
+      ? partialError
+        ? "Some dashboard indicators could not load. Try again."
+        : manualKey === requestKey
+          ? "Dashboard refreshed"
+          : ""
+      : "");
   const tracksStock = role === "zone" || context.branchStockTracking;
   const ids = [...(tracksStock ? STOCK_INDICATORS : []), ...REQUEST_INDICATORS];
   const presentations = Object.fromEntries(

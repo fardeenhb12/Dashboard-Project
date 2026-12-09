@@ -129,12 +129,14 @@ Deliveries carry source/destination, expected/received timestamps and status.
 Balances/transactions carry owner office IDs. Fixtures must include cross-zone,
 sibling, overdue, undated, received, zero-stock, and excluded-status examples.
 
-- [ ] Both routes accessible from the labelled demo selector; Admin unchanged.
-- [ ] Resolved office identity scopes every card, panel and drill correctly.
-- [ ] All binding counts and date boundaries tested with fixed-time fixtures.
-- [ ] Branch stock off hides every stock surface; on shows only branch balances.
-- [ ] Late/pending/failed requests cannot show another office's data.
-- [ ] Empty, loading, partial error, retry, stale, focus-refresh states tested.
-- [ ] URL/back navigation and contextual placeholder return links tested.
-- [ ] Browser checks at 390, 768, 1024, 1440 and keyboard reachability recorded.
-- [ ] `npm run verify` passes with output in the PR; manual AT gaps disclosed.
+- [x] Both routes accessible from the labelled demo selector; Admin unchanged.
+- [x] Resolved office identity scopes every card, panel and drill correctly.
+- [x] All binding counts and date boundaries tested with fixed-time fixtures.
+- [x] Branch stock off hides every stock surface; on shows only branch balances.
+- [x] Late/pending/failed requests cannot show another office's data.
+- [x] Empty, loading, partial error, retry, stale, focus-refresh states tested.
+- [x] URL/back navigation and contextual placeholder return links tested.
+- [x] Browser checks at 390, 768, 1024, 1440 and keyboard reachability recorded.
+- [x] `npm run verify` passes with output in the PR; manual AT gaps disclosed.
+
+Implementation evidence: PR #42, `docs/status/opencode/2026-12-09-37.md`.
