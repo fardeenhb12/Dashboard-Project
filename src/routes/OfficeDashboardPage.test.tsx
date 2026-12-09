@@ -414,6 +414,8 @@ describe("office dashboards", () => {
       expect(status).toHaveTextContent("Some dashboard indicators could not load."),
     );
     expect(status).not.toHaveTextContent("Dashboard refreshed");
-    expect(screen.getByRole("link", { name: /^Available stock/ })).toHaveTextContent("20");
+    expect(screen.getByRole("link", { name: /^Available stock/ })).toHaveTextContent(
+      "20",
+    );
   });
 });
