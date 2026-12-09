@@ -1,31 +1,57 @@
+import { DemoNavigation } from "./components/DemoNavigation";
 import { Link } from "./app/Link";
 import { isListRoute } from "./app/listRoutes";
 import { useLocation } from "./app/location";
 import type { DashboardRepository } from "./domain/dashboard";
+import type { InventoryRepository } from "./domain/inventory";
+import type { OfficeDashboardRepository } from "./domain/officeDashboard";
 import { DashboardPage } from "./routes/DashboardPage";
+import { InventoryPage } from "./routes/InventoryPage";
 import { ListPage } from "./routes/ListPage";
+import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
 
 export interface AppProps {
   repository?: DashboardRepository;
+  inventoryRepository?: InventoryRepository;
+  officeRepository?: OfficeDashboardRepository;
   now?: () => Date;
 }
 
-export default function App({ repository, now }: AppProps = {}) {
+export default function App({
+  repository,
+  inventoryRepository,
+  officeRepository,
+  now,
+}: AppProps = {}) {
   const { pathname } = useLocation();
 
+  let page;
   if (pathname === "/") {
-    return <DashboardPage repository={repository} now={now} />;
-  }
-
-  if (isListRoute(pathname)) {
-    return <ListPage route={pathname} />;
-  }
-
+    page = <DashboardPage repository={repository} now={now} />;
+  } else if (pathname === "/zone" || pathname === "/branch") {
+    page = (
+      <OfficeDashboardPage
+        role={pathname === "/zone" ? "zone" : "branch"}
+        repository={officeRepository}
+        now={now}
+      />
+    );
+  } else if (pathname === "/inventory") {
+    page = <InventoryPage repository={inventoryRepository} now={now} />;
+  } else if (isListRoute(pathname)) {
+    page = <ListPage route={pathname} />;
+  } else
+    page = (
+      <main className="page-shell">
+        <h1>Page not found</h1>
+        <p className="empty-state">The requested route does not exist.</p>
+        <Link to="/">Back to dashboard</Link>
+      </main>
+    );
   return (
-    <main className="page-shell">
-      <h1>Page not found</h1>
-      <p className="empty-state">The requested route does not exist.</p>
-      <Link to="/">Back to dashboard</Link>
-    </main>
+    <>
+      <DemoNavigation />
+      {page}
+    </>
   );
 }

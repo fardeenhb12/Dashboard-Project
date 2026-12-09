@@ -11,6 +11,7 @@ export interface FilterBarProps {
   filters: DashboardFilters;
   onChange: (next: DashboardFilters) => void;
   onRefresh: () => void;
+  hideZone?: boolean;
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,7 +29,12 @@ function isOrderedDateRange(from: string, to: string): boolean {
   );
 }
 
-export function FilterBar({ filters, onChange, onRefresh }: FilterBarProps) {
+export function FilterBar({
+  filters,
+  onChange,
+  onRefresh,
+  hideZone = false,
+}: FilterBarProps) {
   const filtersKey = `${filters.range}:${filters.from}:${filters.to}`;
   const [draft, setDraft] = useState<{
     key: string;
@@ -64,22 +70,24 @@ export function FilterBar({ filters, onChange, onRefresh }: FilterBarProps) {
 
   return (
     <div className="filter-bar">
-      <div className="filter-field">
-        <label htmlFor="zone-filter">Zone</label>
-        <select
-          id="zone-filter"
-          value={filters.zone}
-          onChange={(event) => handleZoneChange(event.target.value)}
-        >
-          <option value="all">All zones</option>
-          {ZONES.map((zone) => (
-            <option key={zone.id} value={zone.id}>
-              {zone.name}
-            </option>
-          ))}
-          <option value="unassigned">Unassigned</option>
-        </select>
-      </div>
+      {!hideZone && (
+        <div className="filter-field">
+          <label htmlFor="zone-filter">Zone</label>
+          <select
+            id="zone-filter"
+            value={filters.zone}
+            onChange={(event) => handleZoneChange(event.target.value)}
+          >
+            <option value="all">All zones</option>
+            {ZONES.map((zone) => (
+              <option key={zone.id} value={zone.id}>
+                {zone.name}
+              </option>
+            ))}
+            <option value="unassigned">Unassigned</option>
+          </select>
+        </div>
+      )}
 
       <div className="filter-field">
         <label htmlFor="range-filter">Date range</label>
