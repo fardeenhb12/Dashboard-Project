@@ -53,16 +53,16 @@ branchStockTracking: boolean }`; `OfficeQuery` adds `from`, `to`, `rangeDays`.
 `resolveOfficeContext(role, officeId, stock?)` validates office/role.
 `officeHref(route, context, filters, extra?)` carries role, office and dates.
 
-- [ ] Write failing tests in `src/data/officeRepository.test.ts` and
+- [x] Write failing tests in `src/data/officeRepository.test.ts` and
   `src/app/officeView.test.ts` for own-office counts, cross-zone/sibling exclusion,
   incoming/outgoing distinction, all request status buckets, strict overdue
   boundaries, branch-stock toggle, deterministic sorting/caps/date boundaries,
   empty/partial/stale/current clock, invalid contexts and URL round trips.
-- [ ] Run `npx vitest run src/data/officeRepository.test.ts src/app/officeView.test.ts`;
+- [x] Run `npx vitest run src/data/officeRepository.test.ts src/app/officeView.test.ts`;
   confirm failures from missing implementation.
-- [ ] Implement contracts, offices, fixtures, repository and URL helpers above.
+- [x] Implement contracts, offices, fixtures, repository and URL helpers above.
   Inject fixture/time/failing-indicator options for deterministic tests.
-- [ ] Re-run targeted tests; run `npm run verify`; commit with implementation ticket.
+- [x] Re-run targeted tests; run `npm run verify`; commit with implementation ticket.
 
 ### Task 2: Dashboard screens and navigation
 
@@ -71,19 +71,19 @@ branchStockTracking: boolean }`; `OfficeQuery` adds `from`, `to`, `rangeDays`.
 `OfficePanels({ snapshot, context, filters, loading })` presents office data only.
 `AppProps` adds optional `officeRepository` for integration tests.
 
-- [ ] Write failing `src/routes/OfficeDashboardPage.test.tsx`: Zone/Branch routing,
+- [x] Write failing `src/routes/OfficeDashboardPage.test.tsx`: Zone/Branch routing,
   role/office selection, date and stock URL state, counts and scoped links, list
   return, history restoration, no default branch stock surfaces, loading vs empty,
   errors/retry/partial, stale/focus refresh, late-response and failed-office races.
-- [ ] Run targeted tests; confirm failure before implementation.
-- [ ] Implement page, panels and navigation. Add optional presentation props to
+- [x] Run targeted tests; confirm failure before implementation.
+- [x] Implement page, panels and navigation. Add optional presentation props to
   existing cards and link hooks to TransactionsPanel; default Admin behavior stays.
   Hide Zone control on office pages. Scoped list placeholders show office context
   and preserve its return URL. No fake approve/receive buttons.
-- [ ] Run all tests and `npm run verify`; fix genuine regressions, not assertions.
-- [ ] Browser-check role/office/date/stock navigation and representative viewport
+- [x] Run all tests and `npm run verify`; fix genuine regressions, not assertions.
+- [x] Browser-check role/office/date/stock navigation and representative viewport
   widths, overflow, visible headers/cells, and keyboard focus; record limitations.
-- [ ] Write `docs/status/opencode/2026-12-09-<ticket>.md`; commit/push, open PR,
+- [x] Write `docs/status/opencode/2026-12-09-<ticket>.md`; commit/push, open PR,
   include verbatim verify output, comment issue and merge only on green checks.
 
 ## Execution

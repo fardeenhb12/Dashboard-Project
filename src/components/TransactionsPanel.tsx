@@ -9,6 +9,8 @@ export interface TransactionsPanelProps {
   rows: TransactionRow[];
   filters: DashboardFilters;
   loading?: boolean;
+  ledgerLink?: string;
+  itemLink?: (itemId: string) => string;
 }
 
 const MAX_ROWS = 10;
@@ -26,6 +28,8 @@ export function TransactionsPanel({
   rows,
   filters,
   loading = false,
+  ledgerLink = ledgerHref(filters),
+  itemLink = (id) => ledgerItemHref(filters, id),
 }: TransactionsPanelProps) {
   const visibleRows = newestFirst(rows);
 
@@ -33,7 +37,7 @@ export function TransactionsPanel({
     <section className="panel panel-slot-main" aria-labelledby="transactions-heading">
       <div className="panel-header">
         <h2 id="transactions-heading">Recent transactions</h2>
-        {!loading && rows.length > 0 && <Link to={ledgerHref(filters)}>View ledger</Link>}
+        {!loading && rows.length > 0 && <Link to={ledgerLink}>View ledger</Link>}
       </div>
 
       {loading ? (
@@ -42,7 +46,7 @@ export function TransactionsPanel({
         </div>
       ) : rows.length === 0 ? (
         <p className="empty-state">
-          No movements yet. <Link to={ledgerHref(filters)}>Open the ledger</Link>
+          No movements yet. <Link to={ledgerLink}>Open the ledger</Link>
         </p>
       ) : (
         <div className="table-scroll">
@@ -71,7 +75,7 @@ export function TransactionsPanel({
                 <tr key={row.id}>
                   <td className="col-date">{formatLocalDateTime(row.occurredAt)}</td>
                   <td className="col-item">
-                    <Link to={ledgerItemHref(filters, row.itemId)}>{row.itemName}</Link>
+                    <Link to={itemLink(row.itemId)}>{row.itemName}</Link>
                     <span className="cell-detail">{zoneName(row.zoneId)}</span>
                   </td>
                   <td className="col-zone">{zoneName(row.zoneId)}</td>
