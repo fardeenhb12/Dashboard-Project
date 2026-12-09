@@ -1,8 +1,31 @@
-export default function App() {
+import { Link } from "./app/Link";
+import { isListRoute } from "./app/listRoutes";
+import { useLocation } from "./app/location";
+import type { DashboardRepository } from "./domain/dashboard";
+import { DashboardPage } from "./routes/DashboardPage";
+import { ListPage } from "./routes/ListPage";
+
+export interface AppProps {
+  repository?: DashboardRepository;
+  now?: () => Date;
+}
+
+export default function App({ repository, now }: AppProps = {}) {
+  const { pathname } = useLocation();
+
+  if (pathname === "/") {
+    return <DashboardPage repository={repository} now={now} />;
+  }
+
+  if (isListRoute(pathname)) {
+    return <ListPage route={pathname} />;
+  }
+
   return (
-    <main>
-      <h1>Stationery Dashboard</h1>
-      <p>M0: process setup.</p>
+    <main className="page-shell">
+      <h1>Page not found</h1>
+      <p className="empty-state">The requested route does not exist.</p>
+      <Link to="/">Back to dashboard</Link>
     </main>
   );
 }
