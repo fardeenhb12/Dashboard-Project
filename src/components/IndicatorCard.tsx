@@ -9,6 +9,14 @@ export interface IndicatorCardProps {
   result: IndicatorResult;
   filters: DashboardFilters;
   onRetry: () => void;
+  presentation?: IndicatorPresentation;
+}
+
+export interface IndicatorPresentation {
+  label?: string;
+  href: string;
+  scopeLabel: string;
+  emptyCopy?: string;
 }
 
 const INDICATOR_UNITS: Record<IndicatorId, string> = {
@@ -45,8 +53,14 @@ const STATUS_COPY = {
   critical: "Urgent",
 } as const;
 
-export function IndicatorCard({ id, result, filters, onRetry }: IndicatorCardProps) {
-  const label = INDICATOR_LABELS[id];
+export function IndicatorCard({
+  id,
+  result,
+  filters,
+  onRetry,
+  presentation,
+}: IndicatorCardProps) {
+  const label = presentation?.label ?? INDICATOR_LABELS[id];
 
   if ("error" in result) {
     return (
@@ -61,20 +75,24 @@ export function IndicatorCard({ id, result, filters, onRetry }: IndicatorCardPro
   }
 
   const empty = result.value === 0;
-  const copy = empty ? EMPTY_COPY[id] : String(result.value);
+  const emptyCopy = presentation?.emptyCopy ?? EMPTY_COPY[id];
+  const copy = empty ? emptyCopy : String(result.value);
   const status = STATUS_COPY[result.status];
-  const zoneNote =
-    ZONE_SCOPED.has(id) && filters.zone !== "all" ? `, ${zoneLabel(filters.zone)}` : "";
+  const zoneNote = presentation
+    ? `, ${presentation.scopeLabel}`
+    : ZONE_SCOPED.has(id) && filters.zone !== "all"
+      ? `, ${zoneLabel(filters.zone)}`
+      : "";
   const accessibleName =
     (empty
-      ? `${label}, ${EMPTY_COPY[id]}`
+      ? `${label}, ${emptyCopy}`
       : `${label}, ${result.value} ${INDICATOR_UNITS[id]}${status ? `, ${status}` : ""}`) +
     zoneNote;
 
   return (
     <Link
       className="indicator-card"
-      to={indicatorHref(id, filters)}
+      to={presentation?.href ?? indicatorHref(id, filters)}
       aria-label={accessibleName}
     >
       <span className="indicator-label">{label}</span>

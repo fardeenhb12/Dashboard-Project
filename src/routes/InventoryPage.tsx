@@ -111,9 +111,6 @@ export function InventoryPage({
             {roleLabel} · {scopeLabel}
             {stockHidden ? " · Stock tracking off" : ""}
           </p>
-          {view.context !== null && (
-            <p className="office-description">Synthetic data · not access control</p>
-          )}
         </div>
         <Link className="btn" to={inventoryBackHref(view.context, search)}>
           Back to dashboard

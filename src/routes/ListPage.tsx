@@ -4,6 +4,8 @@ import { filteredRangeLabel } from "../app/dashboardView";
 import { LIST_ROUTES, type DashboardRoute } from "../app/listRoutes";
 import { useLocation } from "../app/location";
 import { zoneLabel } from "../data/zones";
+import { contextFromLocation, officeDashboardHref } from "../app/officeView";
+import { officeName } from "../data/offices";
 
 export interface ListPageProps {
   route: DashboardRoute;
@@ -16,14 +18,23 @@ export function ListPage({ route }: ListPageProps) {
   const status = params.get("status");
   const query = params.get("q");
   const meta = LIST_ROUTES[route];
-  const backHref = isDefaultFilters(filters) ? "/" : `/${filtersToSearch(filters)}`;
+  const context = contextFromLocation(route, search);
+  const backHref = context
+    ? officeDashboardHref(context, filters)
+    : isDefaultFilters(filters)
+      ? "/"
+      : `/${filtersToSearch(filters)}`;
 
   return (
     <main className="page-shell">
       <header className="dashboard-header">
         <div>
           <h1>{meta.title}</h1>
-          <p>{meta.description}</p>
+          <p>
+            {context
+              ? "Office-scoped demo drill. Full list screens are not implemented yet."
+              : meta.description}
+          </p>
         </div>
         <Link className="btn" to={backHref}>
           Back to dashboard
@@ -32,10 +43,20 @@ export function ListPage({ route }: ListPageProps) {
 
       <section className="panel">
         <p>
-          Active view: {zoneLabel(filters.zone)} · {filteredRangeLabel(filters)}
+          Active view: {context ? officeName(context.officeId) : zoneLabel(filters.zone)}{" "}
+          · {filteredRangeLabel(filters)}
           {status ? ` · Status: ${status}` : ""}
           {query ? ` · Reference: ${query}` : ""}
+          {params.get("direction") ? ` · Direction: ${params.get("direction")}` : ""}
+          {params.get("item") ? ` · Item: ${params.get("item")}` : ""}
         </p>
+        {context?.role === "branch" &&
+          !context.branchStockTracking &&
+          (route === "/inventory" || route === "/ledger") && (
+            <p className="empty-state">
+              Branch stock tracking is off. No branch balances are shown.
+            </p>
+          )}
         <p className="empty-state">Nothing to show for this view yet.</p>
       </section>
     </main>
