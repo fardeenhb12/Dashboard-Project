@@ -58,7 +58,8 @@ implementer's call.
 
 ## 3. Roles and permissions
 
-Binding matrix. A user acts only in the office named in the column.
+Binding matrix, subject to approval of the proposed defaults in §16. Visibility
+does not grant action rights; every action also checks its office and direction.
 
 | Action | Br. Requester | Br. Receiver | Zone Approver | Zone Inv. Mgr | Admin Approver | Admin Inv. Mgr | Auditor | Sys Admin |
 |---|---|---|---|---|---|---|---|---|
@@ -69,10 +70,11 @@ Binding matrix. A user acts only in the office named in the column.
 | Submit own draft | ✓ | — | — | ✓ | — | — | — | — |
 | Start review | — | — | ✓ | ✓ | ✓ | ✓ | — | — |
 | Approve / partial / amend / reject | — | — | ✓ | ✓ | ✓ | ✓ | — | — |
+| `approveBeyondAvailableStock` (explicit grant required) | — | — | eligible incoming | eligible incoming | eligible incoming | eligible incoming | — | — |
 | Cancel before dispatch | ✓ own request | — | — | ✓ own request or incoming | — | ✓ incoming | — | — |
 | Prepare or confirm dispatch | — | — | — | ✓ | — | ✓ | — | — |
-| Confirm receipt | — | ✓ own branch | ✓ zone | ✓ | — | — | — | — |
-| Record or resolve discrepancy | — | ✓ | ✓ | ✓ | — | — | — | — |
+| Confirm receipt | — | ✓ receiving branch | — | ✓ receiving zone | — | — | — | — |
+| Record or resolve discrepancy | — | ✓ receiving branch | — | ✓ receiving zone | — | — | — | — |
 | Reserve / release stock | — | — | — | ✓ | — | ✓ | — | — |
 | View request and timeline | own branch | own branch | own zone | own zone | all | all | all | all (read-only) |
 
@@ -84,11 +86,34 @@ Rules:
 - **Not found, not forbidden.** A record outside the actor's office returns
   not-found, so IDs cannot be probed for existence.
 - **No self-approval** (OD-6). The creator of a request can never decide it,
-  even with an approver role. Another user with the same role can.
+  even with an approver role. Another user may decide only if they also satisfy
+  the fulfilling-office and incoming-kind rule below.
 - **No implied rights.** The System Administrator configures users and settings;
   that grants no approval, reservation, or dispatch authority.
-- **Approver scope.** Zone Approvers decide branch requests *incoming to their own
-  zone*. Admin Approvers decide replenishment requests only.
+- **Decision scope (all deciding roles).** Start review, approve, partially
+  approve, amend, and reject require `actor.officeId === request.toOfficeId`.
+  Zone Approvers and Zone Inventory Managers decide only branch requests incoming
+  to their own zone. Admin Approvers and Admin Inventory Managers decide only
+  replenishment requests incoming to their own Admin Office. A Zone Inventory
+  Manager cannot decide a colleague's outgoing replenishment request to Admin;
+  seeing it, or not being its creator, grants no decision right. A visible record
+  with the wrong decision role/direction returns `forbidden_role`; an invisible
+  record still returns not-found.
+- **Exception capability (proposed OD-1 default).** `approveBeyondAvailableStock`
+  is eligible only for the four deciding roles above, and only with an explicit
+  actor grant at the fulfilling office (`request.toOfficeId`). It is off/ungranted
+  by default; role membership, Admin-wide visibility, and System Administrator
+  configuration access never imply it. A grant does not bypass decision scope,
+  no-self-approval, or the mandatory exception reason. OD-1 remains unanswered;
+  this defines a proposed grant rule, not permission to enable it.
+- **Receiving authority (proposed clarification pending Fardeen's approval).**
+  Confirm receipt and record/resolve discrepancies require
+  `actor.officeId === request.fromOfficeId`: Branch Receiver for a branch
+  request, Zone Inventory Manager for replenishment. A Zone Approver alone has
+  no receiving right; a user also holding the receiving role acts under that
+  role. No new branch inventory-manager role is introduced. This includes
+  accepting shortages or posting the reasoned receiving adjustment in §7, not
+  general inventory-adjustment authority. With Q-01 off, no branch stock posts.
 - **`managerApprovalRequired` (Q-02)** is off: inventory managers decide
   directly, as in the matrix. If Q-02 is answered "on", a decision becomes a
   proposal until a matching Approver role countersigns; that variant needs a
@@ -108,10 +133,10 @@ Rules:
 | Rejected | Decided with zero approved units. Reason mandatory. | Yes |
 | Awaiting Stock | Approved units exceed what could be reserved; the excess is not shippable. | No |
 | Ready for Dispatch | Fully reserved and a dispatch note is prepared but not sent. | No |
-| Dispatched | Stock left the sending office; nothing received yet. | No |
-| Partially Received | Receipt confirmed for less than was dispatched (a shortage). | No |
+| Dispatched | Stock left the sending office; nothing received yet and receipt not finalized. | No |
+| Partially Received | Some dispatched units received; receipt not finalized and quantities still short. | No |
 | Received | Everything dispatched was confirmed, but a discrepancy is still open. | No |
-| Completed | Received and every discrepancy closed; balances posted. | Yes |
+| Completed | Final receipt recorded, every dispatched unit received or formally accepted as short, every discrepancy closed; applicable balances posted. | Yes |
 | Cancelled | Cancelled before dispatch. Reason mandatory. | Yes |
 
 `Received` is observable only when a discrepancy needs resolution. With no
@@ -130,14 +155,15 @@ action sets it directly.
 | 3 | decided and total approved = 0 | Rejected |
 | 4 | not decided, review not started | Submitted |
 | 5 | not decided, review started | Under Review |
-| 6 | dispatched, nothing received | Dispatched |
-| 7 | dispatched, received total < dispatched total | Partially Received |
-| 8 | dispatched, all received, open discrepancy | Received |
-| 9 | dispatched, all received, no open discrepancy | Completed |
-| 10 | dispatch prepared, not sent, fully reserved | Ready for Dispatch |
-| 11 | reserved total < approved total | Awaiting Stock |
-| 12 | approved total = requested total | Approved |
-| 13 | otherwise (approved total > 0) | Partially Approved |
+| 6 | dispatched, `receiptFinalizedAt` set, every line `received + acceptedShortage = dispatched`, no open discrepancy | Completed |
+| 7 | dispatched, nothing received, receipt not finalized | Dispatched |
+| 8 | dispatched, received total < dispatched total, receipt not finalized | Partially Received |
+| 9 | dispatched, all received, open discrepancy | Received |
+| 10 | dispatched, all received, no open discrepancy (receipt finalized atomically) | Completed |
+| 11 | dispatch prepared, not sent, fully reserved | Ready for Dispatch |
+| 12 | reserved total < approved total | Awaiting Stock |
+| 13 | approved total = requested total | Approved |
+| 14 | otherwise (approved total > 0) | Partially Approved |
 
 Invariants, asserted in tests after every command:
 
@@ -145,10 +171,24 @@ Invariants, asserted in tests after every command:
 0 ≤ reserved ≤ approved ≤ requested        (per line)
 0 ≤ received ≤ dispatched ≤ reserved       (per line)
 damaged ≤ received                         (per line)
+0 ≤ acceptedShortage ≤ dispatched − received (per line)
+receiptFinalizedAt set ⇒ dispatchedAt set, every line received + acceptedShortage = dispatched,
+                         openDiscrepancyCount = 0, completedAt set
 status === deriveStatus(facts)
 office.available ≥ 0
 office.reserved === Σ open reservations
 ```
+
+All quantities are non-negative integers. `reservedQuantity` on a request line
+is the net quantity allocated to that line (after pre-dispatch releases), retained
+as dispatch history; it is not the office's current reserved balance. Dispatch
+consumes the open reservation, not that historical line quantity (§6).
+`acceptedShortageQuantity` starts at zero and records missing units formally
+accepted at final disposition, never stock received. A line with accepted
+shortage cannot receive further units; a finalized request cannot receive or
+resolve again. Finalization and completion happen atomically when every line is
+accounted for and every discrepancy is closed; `completedAt` is not an input
+used to bypass these checks.
 
 ### 4.3 Transitions
 
@@ -157,20 +197,19 @@ office.reserved === Σ open reservations
 | — | Draft | Create | Requester | In-scope catalog item, quantity ≥ 1 |
 | Draft | Submitted | Submit | Creator | ≥ 1 line; justification per OD-5; reference assigned |
 | Draft | (discarded) | Discard | Creator | Logged; no reference consumed |
-| Submitted | Under Review | Start review | Approver | Incoming request |
-| Submitted, Under Review | Approved, Partially Approved, Rejected | Decide | Approver | Reasons per §5 |
+| Submitted | Under Review | Start review | Deciding role per §3 | Incoming to actor's fulfilling office |
+| Submitted, Under Review | Approved, Partially Approved, Rejected | Decide | Deciding role per §3 | Incoming to actor's fulfilling office; reasons per §5 |
 | Submitted, Under Review | Cancelled | Cancel | Requester office | Reason |
-| Submitted, Under Review | Awaiting Stock | Decide with over-approval exception | Approver with exception right | Mandatory reason |
+| Submitted, Under Review | Awaiting Stock | Decide with over-approval exception | Deciding role per §3 | Incoming; explicit `approveBeyondAvailableStock` grant at fulfilling office; mandatory reason |
 | Approved, Partially Approved | Ready for Dispatch | Prepare dispatch | Fulfilling inventory manager | Fully reserved |
 | Ready for Dispatch | Approved, Partially Approved | Cancel preparation | Fulfilling inventory manager | Note discarded, reservation kept |
-| Awaiting Stock | Approved, Partially Approved | Reserve available, or amend down | Fulfilling inventory manager | Stock exists, or approved quantity reduced with reason |
-| Approved, Partially Approved, Awaiting Stock, Ready for Dispatch | Approved, Partially Approved, Rejected | Amend down | Approver | Reason; releases stock |
+| Awaiting Stock | Approved, Partially Approved | Reserve available, or amend down | Fulfilling inventory manager (reserve); deciding role per §3 (amend) | Stock exists, or approved quantity reduced with reason |
+| Approved, Partially Approved, Awaiting Stock, Ready for Dispatch | Approved, Partially Approved, Rejected | Amend down | Deciding role per §3 | Incoming; reason; releases stock |
 | Approved, Partially Approved, Awaiting Stock, Ready for Dispatch | Cancelled | Cancel | Requester or fulfilling office | Reason; releases stock |
 | Ready for Dispatch | Dispatched | Confirm dispatch | Fulfilling inventory manager | Ships every reserved unit |
-| Dispatched | Partially Received, Received | Confirm receipt | Receiving office | Receipt ≤ dispatched |
-| Partially Received | Received | Confirm remaining, or record shortage | Receiving office | Discrepancy remains open |
-| Received | Completed | Resolve discrepancy | Receiving inventory manager | Reason; posts adjustment |
-| Received, no discrepancy | Completed | (same action as receipt) | Receiving office | — |
+| Dispatched, Partially Received | Dispatched, Partially Received, Received, Completed | Confirm cumulative receipt | Receiving authority per §3 | Actual totals monotonic and ≤ dispatched; zero receipt records shortage but stays Dispatched; §7 finalization |
+| Dispatched, Partially Received, Received | Same status or Completed | Resolve discrepancy | Receiving authority per §3 | Reason; accept shortage or record adjustment; finalize only when all lines accounted for and no discrepancy open |
+| Received, no discrepancy | Completed | (same action as full receipt) | Receiving authority per §3 | Finalize receipt; applicable balances posted atomically |
 
 Rejected, Completed, and Cancelled are final. A cancelled or rejected reference
 is never reused, and no final request can be opened again.
@@ -207,7 +246,8 @@ Rules:
   the stock. Increasing after the decision is not allowed — the unapproved
   remainder needs a new request (OD-4).
 - **Over-approval.** Approving beyond available stock is possible only with the
-  exception right, a mandatory reason, and FR-12's recorded exception; the
+  explicit `approveBeyondAvailableStock` grant defined in §3, a mandatory reason,
+  and FR-12's recorded exception; the
   unreserved excess puts the request in Awaiting Stock. Without that right, the
   approver must reduce the quantity or reject (OD-1).
 - **Self-approval** is refused (`self_approval`), as is acting outside scope
@@ -269,19 +309,56 @@ dispatched at the sender. To ship fewer units, the approver amends the approval
 down first, so the record explains the shortfall. The receiving office is
 notified.
 
-**Confirm receipt** — receiving office only: per line `receivedQuantity` from 0 to
-dispatched and `damagedQuantity` from 0 to received, with a note when either is
-short. Stock effect at the receiver: `available += received − damaged`,
-`damaged += damaged`, only where that office tracks stock.
+**Confirm receipt** — receiving authority per §3 only: per line cumulative
+`receivedQuantity` from 0 to dispatched and cumulative `damagedQuantity` from 0
+to received, with a note for shortage or damage. Totals cannot decrease; added
+damage cannot exceed added receipts (later corrections use a reasoned adjustment).
+Only increments post at a stock-tracking receiver:
+`available += Δreceived − Δdamaged`, `damaged += Δdamaged`.
+Repeated cumulative totals never repost stock. Every receipt/resolution command
+carries an `operationId`; replaying that same operation returns its original
+result without new quantities, events, ledger entries, or version increments.
+Check actor scope first, then deduplicate before checking the expected version;
+a new operation still checks the version atomically. Reusing an operation ID
+for a different payload returns `invalid_status`.
 
 - Nothing missing, nothing damaged → Received, then Completed in the same action.
-- Received < dispatched (shortage) → Partially Received, discrepancy open.
+- 0 < received total < dispatched total → Partially Received, discrepancy open.
+- Zero received, even when formally reported → Dispatched, discrepancy open;
+  actual receipt stays zero until goods arrive or the total shortage is accepted.
 - Received = dispatched but damaged > 0 → Received, discrepancy open.
 - Receipt above dispatched is refused (`receipt_exceeds_dispatch`) with no partial
   write.
 
-**Resolve discrepancy** — the receiving inventory manager accepts the shortage or
-posts a stock adjustment with a reason (BR-09); the request becomes Completed.
+A later cumulative receipt that fills the outstanding shortage closes that
+shortage automatically, but not any unresolved damage. Repeated totals do not
+create duplicate discrepancies. Open discrepancy count counts lines with any
+unresolved shortage or damage; the per-line issues and dispositions are retained
+in the discrepancy events, including when only one of two issues is resolved.
+
+**Resolve discrepancy** — receiving authority per §3 accepts the line's remaining
+shortage or records a reasoned stock adjustment for damage (BR-09). Accepting
+shortage sets `acceptedShortageQuantity = dispatchedQuantity − receivedQuantity`
+for that line, without changing received, damaged, or available quantities.
+Damage and shortage on the same line must both be disposed of before that line's
+discrepancy closes; resolving one does not silently resolve the other. Adjustments
+record actual balance corrections only where tracking is on, never fabricated
+receipts or shortage stock. With tracking off, record disposition on the transfer
+and timeline only.
+
+When every line has `received + acceptedShortage = dispatched` and no discrepancy
+remains open, set `receiptFinalizedAt` and `completedAt` atomically, including
+the all-missing case (`received = 0`). The projection's first dispatched row now
+wins: Completed. Otherwise keep the projected in-progress status; recording a
+shortage alone is not completion. A normal full, undamaged receipt finalizes in
+the same action. Completed is terminal; no later receipt can overwrite an
+accepted shortage.
+
+**Receiving UI.** Show actual received, damaged, and accepted-short quantities
+separately on each line. Keep *Confirm receipt* and *Resolve discrepancy*
+available to the §3 receiving authority even with zero receipt; show *Accept
+shortage* with its quantity and mandatory reason. Do not offer a fake
+"receive missing units" action. Finalized requests are read-only.
 
 **Branch tracking.** A zone always tracks. A branch posts balances only when
 `branchStockTracking` (Q-01) is on; with it off, the receipt is recorded on the
@@ -329,6 +406,13 @@ Events: `created`, `edited`, `discarded`, `submitted`, `review_started`,
 `dispatch_preparation_cancelled`, `dispatch_confirmed`, `receipt_confirmed`,
 `discrepancy_recorded`, `discrepancy_resolved`, `cancelled`, `completed`.
 
+`discrepancy_resolved` records the disposition (`acceptShortage` or
+`stockAdjustment`), its mandatory reason, the accepted-shortage before/after
+quantity when relevant, and any adjustment's ledger reference (null with branch
+tracking off). Finalization emits `completed` with `receiptFinalizedAt`; a replay
+emits neither event again. A zero-receipt shortage report still emits
+`receipt_confirmed` and `discrepancy_recorded` even though status stays Dispatched.
+
 This covers the BRD §7.2 list: who created, reviewed, approved, changed a
 quantity, dispatched, and received; when; previous and updated values; and the
 reason for every rejection, cancellation, or adjustment. Events are append-only
@@ -355,10 +439,11 @@ interface RequestLine {
   itemId: string;
   requestedQuantity: number;   // ≥ 1
   approvedQuantity: number;    // 0 until decided, ≤ requested
-  reservedQuantity: number;    // ≤ approved
-  dispatchedQuantity: number;  // ≤ reserved
+  reservedQuantity: number;    // net allocated, retained after dispatch (§4.2)
+  dispatchedQuantity: number;  // ≤ historical reservedQuantity
   receivedQuantity: number;    // ≤ dispatched, includes damaged
   damagedQuantity: number;     // ≤ received
+  acceptedShortageQuantity: number; // 0 initially, ≤ dispatched − received
   decisionReason: string | null; // required when approved < requested
 }
 
@@ -371,6 +456,9 @@ interface RequestEvent {
   fromStatus: RequestStatus | null;
   toStatus: RequestStatus | null;
   reason: string | null;
+  disposition?: "acceptShortage" | "stockAdjustment";
+  adjustmentLedgerEntryId?: string | null;
+  receiptFinalizedAt?: string; // on completed event
   changes: Array<{ lineId: string; field: string; from: number; to: number }>;
 }
 
@@ -389,7 +477,8 @@ interface StockRequest {
   decidedBy: string | null;
   dispatchPreparedAt: string | null;
   dispatchedAt: string | null;
-  receivedAt: string | null;
+  receivedAt: string | null;    // actual full receipt only; null for accepted shortage
+  receiptFinalizedAt: string | null; // all lines accounted for, discrepancies closed
   completedAt: string | null;
   cancelledAt: string | null;
   justification: string;
@@ -422,8 +511,9 @@ type Command =
   | { type: "prepareDispatch"; dispatchDate }
   | { type: "cancelPreparation" }
   | { type: "confirmDispatch" }
-  | { type: "confirmReceipt"; lines: Array<{ lineId; receivedQuantity; damagedQuantity; note? }> }
-  | { type: "resolveDiscrepancy"; lineId; resolution; reason }
+  | { type: "confirmReceipt"; operationId: string; lines: Array<{ lineId; receivedQuantity; damagedQuantity; note? }> }
+  | { type: "resolveDiscrepancy"; operationId: string; lineId; resolution: "acceptShortage"; reason: string }
+  | { type: "resolveDiscrepancy"; operationId: string; lineId; resolution: "stockAdjustment"; adjustment: { availableDelta: number; damagedDelta: number }; reason: string }
   | { type: "cancel"; reason };
 ```
 
@@ -431,6 +521,18 @@ type Command =
 kinds, and `kind` is shown as a label. The repository interface, storage, and
 fixtures are the implementer's call; the entity, the derivation, and the error
 codes are binding.
+
+Every command checks the §3 matrix and action-specific direction at the
+repository boundary, not just in button visibility. `startReview`, `decide`, and
+`amend` use the same fulfilling-office decision guard. Over-approval without an
+explicit scoped grant returns `insufficient_stock`; a grant never overrides
+`forbidden_role`, `not_found`, or `self_approval`. Receipt and discrepancy
+commands share the receiving-authority guard. `resolveDiscrepancy` disposes only
+an open shortage/damage of the selected type; reject an incompatible resolution
+with `invalid_status`. A reasoned adjustment records before/after balances and
+its ledger reference, and cannot make either balance negative; it does not
+change cumulative physical receipt. With branch tracking off, adjustment deltas
+must be zero and only the discrepancy disposition is recorded.
 
 ## 12. Edge cases
 
@@ -449,8 +551,10 @@ codes are binding.
 | Two requests compete for the last units | First decision wins; the second reserves less and becomes Awaiting Stock, or is amended down |
 | Replenishment arrives while a linked branch request awaits stock | No automatic reservation; the zone presses *Reserve available* |
 | Receipt above dispatched | Refused; no partial write |
-| Damage and shortage on the same line | One discrepancy per line; status Partially Received |
-| Discrepancy resolved | Reason required; request becomes Completed |
+| Damage and shortage on the same line | One discrepancy per line with both issues recorded; Partially Received until both disposed of and all lines finalizable |
+| Discrepancy resolved | Reason required; Completed only when all lines accounted for and all discrepancies closed |
+| Zero actual receipt, total shortage accepted | Completed; received stays 0, accepted shortage equals dispatch |
+| Retry receipt or resolution | Same operation ID returns original result; no duplicate stock, event, or version change |
 | Branch tracking off | Receipt recorded on the transfer and timeline only |
 | Draft discarded | No reference consumed; event logged |
 | `managerApprovalRequired` on | Not built; the decision flow above assumes the off default |
@@ -477,6 +581,9 @@ contrary to them.
       request gets a unique `ST-REQ-YYYY-NNNNN` reference, a draft does not.
 - [ ] A zone approver sees only branch requests incoming to their own zone, and
       cannot decide their own request.
+- [ ] All four deciding roles pass the fulfilling-office and incoming-kind guard;
+      a second Zone Inventory Manager cannot review/decide/amend a colleague's
+      outgoing replenishment, while the scoped Admin deciding role can.
 - [ ] Full approval, partial approval with per-line reasons, and rejection with a
       reason each produce the documented status and timeline entries.
 - [ ] Every one of the thirteen statuses is reachable in tests or is marked
@@ -486,11 +593,18 @@ contrary to them.
 - [ ] Approving beyond stock without the exception right is refused; with it, the
       request reaches Awaiting Stock, and *Reserve available* clears it when stock
       arrives.
+- [ ] `approveBeyondAvailableStock` is ungranted by default; role membership,
+      Sys Admin, or a grant at another office never bypasses the check.
 - [ ] Prepare dispatch then confirm dispatch moves the request through Ready for
       Dispatch to Dispatched, converting reserved to dispatched.
-- [ ] Receipt below dispatch yields Partially Received; damaged units yield
-      Received with an open discrepancy; resolving the discrepancy completes the
-      request; receipt above dispatch is refused.
+- [ ] Partial nonzero receipt yields Partially Received; zero receipt reports
+      shortage but stays Dispatched; full damaged receipt yields Received.
+      Only final disposition of every line and discrepancy completes; receipt
+      above dispatch is refused and retries never repost quantities or events.
+- [ ] Branch Receiver at the receiving branch and Zone Inventory Manager at the
+      receiving zone can confirm/resolve; Zone Approver alone, sender, sibling
+      branch, and another zone cannot. Q-01 off still allows branch disposition
+      without a branch ledger.
 - [ ] Cancelling before dispatch from either side releases every reservation and
       notifies the other office; cancelling after dispatch is refused.
 - [ ] A replenishment request runs the same lifecycle against Admin and links to
@@ -505,6 +619,23 @@ contrary to them.
       fixtures; the demo selector is labelled as not access control.
 - [ ] `npm run verify` passes with its output in the PR; new behaviour has tests
       that failed first.
+
+### 14.1 Projection and receipt examples (proposed defaults)
+
+Use dispatched quantity 10 on each line; quantities below are actual totals.
+Apply §4.2 first-match order after each command, not a manually assigned status.
+
+| Facts / action | Expected result |
+|---|---|
+| Receive 6, damaged 0, open shortage | Partially Received (row 8); stock posts 6 once |
+| Then accept shortage 4 with reason; no other open discrepancy | Completed (row 6); received 6, accepted 4, no stock posted for missing 4 |
+| Report received 0, then accept total shortage 10 | Dispatched (row 7), then Completed (row 6); received remains 0, no stock posts |
+| Receive 10, damaged 2; resolve damage with reason | Received (row 9), then Completed (row 6); adjustment audited separately |
+| Two lines: A receives 6 and accepts 4; B receives 0, shortage open | Dispatched cannot match because total received > 0; Partially Received (row 8), not Completed |
+| Then B receives 10 undamaged | Completed (row 6); per-line accounting holds for A and B |
+| Receive 6 with damaged 1, accept shortage 4 but damage still open | Partially Received (row 8); only damage disposition permits completion |
+| Receive cumulative 6, then 8, then retry 8 | Only 6 then 2 stock units post; repeat totals add zero; same operation ID adds no events |
+| Try a new receipt operation after accepted shortage or completion | `invalid_status`; quantities and balances unchanged (an exact replay still returns its prior result) |
 
 ## 15. Decisions taken in this spec
 
@@ -521,8 +652,10 @@ before implementation.
    down first, so the audit trail explains the shortfall.
 5. **One dispatch per request** in v1 (OD-8).
 6. **Received vs Completed.** Received means quantities are confirmed; Completed
-   means no discrepancy is open and balances are posted. Without a discrepancy,
-   both happen in one action.
+   means each dispatched unit is actually received or explicitly accepted as
+   short, no discrepancy is open, and applicable balances are posted. Final
+   disposition never inflates received quantities. Without a discrepancy,
+   receipt and completion happen in one action.
 7. **Reference format** `ST-REQ-YYYY-NNNNN`, one series for both kinds, assigned
    at submission, never reused; drafts have an internal id only.
 8. **Cancellation always needs a reason**, per BRD §7.2, even before approval.
@@ -535,10 +668,16 @@ before implementation.
 
 None of these is settled by the BRD. Each changes what gets built, so the spec
 takes the recommended default and asks for a yes before tickets are cut.
+**OD-1 … OD-8 are all still awaiting Fardeen.** The exception-capability and
+receiving-authority clarifications in §3, including removing the Zone Approver's
+standalone receiving right, are proposed defaults for that approval, not
+human-approved business policy. The receiving rule follows BRD's existing
+receiving roles without inventing a branch manager; if rejected, revise the
+matrix, guards, transitions, and examples together before implementation.
 
 | ID | Question | Recommended default | Cost if reversed |
 |---|---|---|---|
-| OD-1 | May an approver approve beyond available stock (the FR-12 exception), or is approval capped at stock? | Allow with the exception right and a reason; the excess sits in Awaiting Stock | If capped, Awaiting Stock is unreachable and BRD FR-12's exception path is dropped |
+| OD-1 | May an approver approve beyond available stock (the FR-12 exception), or is approval capped at stock? | Allow only with explicit `approveBeyondAvailableStock` grant at the fulfilling office to an eligible deciding role (§3), default ungranted, and a reason; excess sits in Awaiting Stock | If capped, Awaiting Stock is unreachable and BRD FR-12's exception path is dropped |
 | OD-2 | May the requester cancel after approval, before dispatch? | Yes, with a reason; the fulfilling office may also cancel what it cannot serve | If no, only the fulfilling office can cancel, and the requester must ask them to |
 | OD-3 | Do reservations expire? | No automatic expiry; only amendment, cancellation, dispatch, or a manual release frees stock | An expiry window needs a clock, a job, and a release reason |
 | OD-4 | After dispatch, may the same request approve the unapproved remainder (BRD §4.3's "fulfil the outstanding request")? | No; the shortfall becomes a new linked request, and split fulfilment waits for OD-8 | Additive approval adds re-decision states and a second dispatch path |
