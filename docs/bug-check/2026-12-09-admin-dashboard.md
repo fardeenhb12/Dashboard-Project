@@ -1,6 +1,7 @@
 # Dashboard bug check — 2026-12-09
 
 **Issue:** #34
+**PR:** #35
 **Branch:** `fix/34-dashboard-bug-check`
 **Base:** `main` at `58cb9d9`
 **Owner:** opencode
