@@ -19,8 +19,7 @@ function newestFirst(rows: TransactionRow[]): TransactionRow[] {
   return [...rows]
     .sort(
       (a, b) =>
-        Date.parse(b.occurredAt) - Date.parse(a.occurredAt) ||
-        a.id.localeCompare(b.id),
+        Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || a.id.localeCompare(b.id),
     )
     .slice(0, MAX_ROWS);
 }
@@ -37,19 +36,28 @@ export function TransactionsPanel({ rows, filters }: TransactionsPanelProps) {
 
       {rows.length === 0 ? (
         <p className="empty-state">
-          No movements yet.{" "}
-          <Link to={ledgerHref(filters)}>Open the ledger</Link>
+          No movements yet. <Link to={ledgerHref(filters)}>Open the ledger</Link>
         </p>
       ) : (
         <div className="table-scroll">
           <table className="transactions-table">
             <thead>
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Item</th>
-                <th scope="col">Zone</th>
-                <th scope="col">Quantity</th>
-                <th scope="col">Direction</th>
+                <th scope="col" className="col-date">
+                  Date
+                </th>
+                <th scope="col" className="col-item">
+                  Item
+                </th>
+                <th scope="col" className="col-zone">
+                  Zone
+                </th>
+                <th scope="col" className="col-quantity">
+                  Quantity
+                </th>
+                <th scope="col" className="col-direction">
+                  Direction
+                </th>
               </tr>
             </thead>
             <tbody>
