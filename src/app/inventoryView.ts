@@ -12,7 +12,7 @@ export function parseInventoryView(search: string): InventoryView {
   const params = new URLSearchParams(search);
   return {
     context: contextFromLocation("/inventory", search),
-    search: (params.get("q") ?? "").trim(),
+    search: params.get("q") ?? "",
     lowStockOnly: params.get("status") === "low",
   };
 }
@@ -23,7 +23,7 @@ export function inventoryHref(
 ): string {
   const params = new URLSearchParams(currentSearch);
   if (patch.q !== undefined) {
-    const q = patch.q.trim();
+    const q = patch.q;
     if (q === "") params.delete("q");
     else params.set("q", q);
   }

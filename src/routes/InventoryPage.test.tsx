@@ -105,6 +105,36 @@ describe("inventory page", () => {
     expect(screen.getByRole("table")).not.toHaveTextContent("Stapler");
   });
 
+  test("multiword search keeps spaces during character-by-character typing", async () => {
+    renderAt("/inventory?role=zone&office=zone-north");
+    await screen.findByRole("table", { name: "Stationery inventory" });
+    const search = screen.getByRole<HTMLInputElement>("searchbox", {
+      name: "Search items",
+    });
+    for (const character of "A4 paper") {
+      fireEvent.change(search, { target: { value: search.value + character } });
+    }
+    expect(search).toHaveValue("A4 paper");
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("A4 paper");
+    const table = await screen.findByRole("table", { name: "Stationery inventory" });
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(table).toHaveTextContent("A4 paper");
+  });
+
+  test("search whitespace round-trips without changing normalized matching", async () => {
+    const { unmount } = renderAt("/inventory?role=zone&office=zone-north");
+    await screen.findByRole("table", { name: "Stationery inventory" });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: " A4 paper " } });
+    expect(screen.getByRole("searchbox")).toHaveValue(" A4 paper ");
+    const href = window.location.pathname + window.location.search;
+    expect(new URLSearchParams(window.location.search).get("q")).toBe(" A4 paper ");
+    expect(await screen.findByRole("table")).toHaveTextContent("A4 paper");
+    unmount();
+    renderAt(href);
+    expect(screen.getByRole("searchbox")).toHaveValue(" A4 paper ");
+    expect(within(await screen.findByRole("table")).getAllByRole("row")).toHaveLength(2);
+  });
+
   test("the low-stock checkbox and dashboard link both drive status=low", async () => {
     renderAt("/inventory?status=low");
 

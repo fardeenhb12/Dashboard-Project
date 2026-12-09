@@ -43,7 +43,7 @@ type InventoryScope = { kind: "admin" } | { kind: "office"; context: OfficeConte
 
 interface InventoryQuery {
   scope: InventoryScope;
-  search: string; // trimmed, case-insensitive
+  search: string; // raw input; repository trims and matches case-insensitively
   lowStockOnly: boolean;
 }
 
@@ -77,6 +77,8 @@ interface InventoryRepository {
 ## URL and navigation
 
 - `q` holds the search text; `status=low` holds the filter. Both round-trip.
+- Preserve spaces in the controlled input and URL while typing; only the
+  repository's matching term is trimmed, so multiword names can be entered.
 - Editing search or filter replaces the history entry; the back button returns to
   the dashboard, not through every keystroke.
 - Office return link: `officeDashboardHref(context, filters)`, preserving role,
