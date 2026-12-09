@@ -399,4 +399,21 @@ describe("office dashboards", () => {
       "2",
     );
   });
+  test("partial errors are announced once and an unsuccessful Retry never announces success", async () => {
+    renderOffice(
+      "/zone",
+      createMockOfficeRepository({ now: NOW, failIndicatorId: "lowStock" }),
+    );
+    await screen.findByRole("link", { name: /^Available stock/ });
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Some dashboard indicators could not load.");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(status).toBeEmptyDOMElement();
+    await waitFor(() =>
+      expect(status).toHaveTextContent("Some dashboard indicators could not load."),
+    );
+    expect(status).not.toHaveTextContent("Dashboard refreshed");
+    expect(screen.getByRole("link", { name: /^Available stock/ })).toHaveTextContent("20");
+  });
 });
