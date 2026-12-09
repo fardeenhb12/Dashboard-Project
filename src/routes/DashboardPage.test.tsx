@@ -267,9 +267,7 @@ describe("DashboardPage", () => {
   });
 
   test("shows an Updated time next to Refresh when data is older than 15 minutes", async () => {
-    renderDashboard(
-      createMockDashboardRepository({ now: NOW, staleMinutes: 20 }),
-    );
+    renderDashboard(createMockDashboardRepository({ now: NOW, staleMinutes: 20 }));
 
     await screen.findByRole("link", { name: /total items/i });
     expect(screen.getByText(/^Updated /)).toBeInTheDocument();

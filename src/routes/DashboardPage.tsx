@@ -41,6 +41,7 @@ export function DashboardPage({
   const { search } = useLocation();
   const filters = useMemo(() => parseFilters(search), [search]);
   const [attempt, setAttempt] = useState(0);
+  const [manualKey, setManualKey] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<LoadState | null>(null);
 
   const requestKey = `${search}#${attempt}`;
@@ -85,12 +86,19 @@ export function DashboardPage({
   }
 
   function handleRefresh() {
+    setManualKey(`${search}#${attempt + 1}`);
     setAttempt((count) => count + 1);
   }
 
   const isLoading = loadState?.key !== requestKey;
   const snapshot = loadState?.snapshot ?? null;
   const error = loadState?.key === requestKey ? loadState.error : null;
+  // Polite announcements: failures always, success only after a manual refresh.
+  const announcement =
+    error ??
+    (!isLoading && snapshot !== null && manualKey === requestKey
+      ? "Dashboard refreshed"
+      : "");
   const stale =
     snapshot !== null &&
     now().getTime() - Date.parse(snapshot.generatedAt) > 15 * MINUTE_MS;
@@ -111,11 +119,13 @@ export function DashboardPage({
             onChange={handleFiltersChange}
             onRefresh={handleRefresh}
           />
-          {stale && (
-            <p className="refresh-meta">Updated {updatedAt}</p>
-          )}
+          {stale && <p className="refresh-meta">Updated {updatedAt}</p>}
         </div>
       </header>
+
+      <p role="status" aria-live="polite" className="visually-hidden">
+        {announcement}
+      </p>
 
       {error && (
         <div role="alert" className="error-banner">

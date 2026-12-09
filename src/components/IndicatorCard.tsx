@@ -1,6 +1,7 @@
 import { Link } from "../app/Link";
 import type { DashboardFilters } from "../app/dashboardFilters";
 import { INDICATOR_LABELS, indicatorHref } from "../app/dashboardView";
+import { zoneLabel } from "../data/zones";
 import type { IndicatorId, IndicatorResult } from "../domain/dashboard";
 
 export interface IndicatorCardProps {
@@ -30,27 +31,28 @@ const EMPTY_COPY: Record<IndicatorId, string> = {
   outstandingDeliveries: "All deliveries received",
 };
 
+// Cards the zone filter scopes (spec §4). Stock cards are central-only.
+const ZONE_SCOPED: ReadonlySet<IndicatorId> = new Set([
+  "pendingRequests",
+  "approvedRequests",
+  "dispatchedRequests",
+  "outstandingDeliveries",
+]);
+
 const STATUS_COPY = {
   ok: null,
   warning: "Needs attention",
   critical: "Urgent",
 } as const;
 
-export function IndicatorCard({
-  id,
-  result,
-  filters,
-  onRetry,
-}: IndicatorCardProps) {
+export function IndicatorCard({ id, result, filters, onRetry }: IndicatorCardProps) {
   const label = INDICATOR_LABELS[id];
 
   if ("error" in result) {
     return (
       <div className="indicator-card indicator-card-error">
         <span className="indicator-label">{label}</span>
-        <p className="indicator-message">
-          Could not load {label}. Try again.
-        </p>
+        <p className="indicator-message">Could not load {label}. Try again.</p>
         <button type="button" className="btn" onClick={onRetry}>
           Retry
         </button>
@@ -61,9 +63,13 @@ export function IndicatorCard({
   const empty = result.value === 0;
   const copy = empty ? EMPTY_COPY[id] : String(result.value);
   const status = STATUS_COPY[result.status];
-  const accessibleName = empty
-    ? `${label}, ${EMPTY_COPY[id]}`
-    : `${label}, ${result.value} ${INDICATOR_UNITS[id]}${status ? `, ${status}` : ""}`;
+  const zoneNote =
+    ZONE_SCOPED.has(id) && filters.zone !== "all" ? `, ${zoneLabel(filters.zone)}` : "";
+  const accessibleName =
+    (empty
+      ? `${label}, ${EMPTY_COPY[id]}`
+      : `${label}, ${result.value} ${INDICATOR_UNITS[id]}${status ? `, ${status}` : ""}`) +
+    zoneNote;
 
   return (
     <Link
@@ -72,9 +78,7 @@ export function IndicatorCard({
       aria-label={accessibleName}
     >
       <span className="indicator-label">{label}</span>
-      <span className={empty ? "indicator-message" : "indicator-value"}>
-        {copy}
-      </span>
+      <span className={empty ? "indicator-message" : "indicator-value"}>{copy}</span>
       {status && (
         <span className={`indicator-status indicator-status-${result.status}`}>
           <span className="indicator-status-icon" aria-hidden="true">
