@@ -22,9 +22,19 @@ export interface OfficeQuery extends OfficeContext {
 }
 
 export type OfficeRequestStatus =
-  | "Draft" | "Submitted" | "Under Review" | "Approved" | "Partially Approved"
-  | "Rejected" | "Awaiting Stock" | "Ready for Dispatch" | "Dispatched"
-  | "Partially Received" | "Received" | "Completed" | "Cancelled";
+  | "Draft"
+  | "Submitted"
+  | "Under Review"
+  | "Approved"
+  | "Partially Approved"
+  | "Rejected"
+  | "Awaiting Stock"
+  | "Ready for Dispatch"
+  | "Dispatched"
+  | "Partially Received"
+  | "Received"
+  | "Completed"
+  | "Cancelled";
 
 export interface OfficeRequest {
   id: string;
@@ -69,14 +79,25 @@ export interface OfficeSnapshot {
   replenishmentRequests: OfficeRequest[];
   incomingDeliveries: OfficeDelivery[];
   recentTransactions: OfficeTransaction[];
-  attention: { lowStock: OfficeItem[]; pending: OfficeRequest[]; overdue: OfficeDelivery[] };
+  attention: {
+    lowStock: OfficeItem[];
+    pending: OfficeRequest[];
+    overdue: OfficeDelivery[];
+  };
 }
 
 export interface OfficeDashboardRepository {
   getSnapshot(query: OfficeQuery): Promise<OfficeSnapshot>;
 }
 
-export const STOCK_INDICATORS: IndicatorId[] = ["totalItems", "availableStock", "lowStock"];
+export const STOCK_INDICATORS: IndicatorId[] = [
+  "totalItems",
+  "availableStock",
+  "lowStock",
+];
 export const REQUEST_INDICATORS: IndicatorId[] = [
-  "pendingRequests", "approvedRequests", "dispatchedRequests", "outstandingDeliveries",
+  "pendingRequests",
+  "approvedRequests",
+  "dispatchedRequests",
+  "outstandingDeliveries",
 ];
