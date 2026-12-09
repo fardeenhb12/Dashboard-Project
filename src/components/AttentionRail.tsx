@@ -7,6 +7,7 @@ export interface AttentionRailProps {
   lowStock: ItemRow[];
   pending: RequestRow[];
   filters: DashboardFilters;
+  loading?: boolean;
 }
 
 const MAX_PER_GROUP = 5;
@@ -15,6 +16,7 @@ export function AttentionRail({
   lowStock: allLowStock,
   pending: allPending,
   filters,
+  loading = false,
 }: AttentionRailProps) {
   const lowStock = allLowStock.slice(0, MAX_PER_GROUP);
   const pending = allPending.slice(0, MAX_PER_GROUP);
@@ -24,48 +26,56 @@ export function AttentionRail({
         <h2 id="attention-heading">Needs attention</h2>
       </div>
 
-      <section aria-labelledby="attention-low-stock">
-        <h3 id="attention-low-stock">Low stock</h3>
-        {lowStock.length === 0 ? (
-          <p className="empty-state">All items above reorder level.</p>
-        ) : (
-          <ul className="attention-list">
-            {lowStock.map((item) => (
-              <li key={item.id}>
-                <Link className="attention-link" to={lowStockHref(filters)}>
-                  <span>{item.name}</span>
-                  <span className="attention-meta">
-                    {item.available} / {item.reorderLevel} {item.unit}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {loading ? (
+        <p className="empty-state" aria-busy="true">
+          Loading attention items…
+        </p>
+      ) : (
+        <>
+          <section aria-labelledby="attention-low-stock">
+            <h3 id="attention-low-stock">Low stock</h3>
+            {lowStock.length === 0 ? (
+              <p className="empty-state">All items above reorder level.</p>
+            ) : (
+              <ul className="attention-list">
+                {lowStock.map((item) => (
+                  <li key={item.id}>
+                    <Link className="attention-link" to={lowStockHref(filters)}>
+                      <span>{item.name}</span>
+                      <span className="attention-meta">
+                        {item.available} / {item.reorderLevel} {item.unit}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-      <section aria-labelledby="attention-pending">
-        <h3 id="attention-pending">Pending requests</h3>
-        {pending.length === 0 ? (
-          <p className="empty-state">No requests waiting.</p>
-        ) : (
-          <ul className="attention-list">
-            {pending.map((request) => (
-              <li key={request.id}>
-                <Link
-                  className="attention-link"
-                  to={pendingRequestHref(filters, request.reference)}
-                >
-                  <span>{request.reference}</span>
-                  <span className="attention-meta">
-                    {request.zoneName} · {request.itemCount} items
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section aria-labelledby="attention-pending">
+            <h3 id="attention-pending">Pending requests</h3>
+            {pending.length === 0 ? (
+              <p className="empty-state">No requests waiting.</p>
+            ) : (
+              <ul className="attention-list">
+                {pending.map((request) => (
+                  <li key={request.id}>
+                    <Link
+                      className="attention-link"
+                      to={pendingRequestHref(filters, request.reference)}
+                    >
+                      <span>{request.reference}</span>
+                      <span className="attention-meta">
+                        {request.zoneName} · {request.itemCount} items
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
     </aside>
   );
 }

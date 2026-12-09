@@ -30,6 +30,12 @@ function currentNow(): Date {
   return new Date();
 }
 
+// Load keys are `<search>#<attempt>`; the search half says which filters the
+// data belongs to. Kept data is only ever shown for the filters it came from.
+function searchOf(key: string): string {
+  return key.slice(0, key.lastIndexOf("#"));
+}
+
 export function DashboardPage({
   repository: repositoryProp,
   now = currentNow,
@@ -60,7 +66,8 @@ export function DashboardPage({
         if (!cancelled) {
           setLoadState((prev) => ({
             key: requestKey,
-            snapshot: prev?.snapshot ?? null,
+            snapshot:
+              prev !== null && searchOf(prev.key) === search ? prev.snapshot : null,
             error: "Could not load the dashboard.",
           }));
         }
@@ -91,7 +98,8 @@ export function DashboardPage({
   }
 
   const isLoading = loadState?.key !== requestKey;
-  const snapshot = loadState?.snapshot ?? null;
+  const sameSearch = loadState !== null && searchOf(loadState.key) === search;
+  const snapshot = sameSearch ? loadState.snapshot : null;
   const error = loadState?.key === requestKey ? loadState.error : null;
   // Polite announcements: failures always, success only after a manual refresh.
   const announcement =
@@ -136,21 +144,30 @@ export function DashboardPage({
         </div>
       )}
 
-      <IndicatorGrid
-        indicators={snapshot?.indicators}
-        filters={filters}
-        loading={isLoading}
-        onRetry={handleRefresh}
-      />
+      {(snapshot !== null || isLoading) && (
+        <>
+          <IndicatorGrid
+            indicators={snapshot?.indicators}
+            filters={filters}
+            loading={isLoading}
+            onRetry={handleRefresh}
+          />
 
-      <div className="dashboard-panels">
-        <TransactionsPanel rows={snapshot?.recentTransactions ?? []} filters={filters} />
-        <AttentionRail
-          lowStock={snapshot?.attention.lowStock ?? []}
-          pending={snapshot?.attention.pending ?? []}
-          filters={filters}
-        />
-      </div>
+          <div className="dashboard-panels">
+            <TransactionsPanel
+              rows={snapshot?.recentTransactions ?? []}
+              filters={filters}
+              loading={isLoading && snapshot === null}
+            />
+            <AttentionRail
+              lowStock={snapshot?.attention.lowStock ?? []}
+              pending={snapshot?.attention.pending ?? []}
+              filters={filters}
+              loading={isLoading && snapshot === null}
+            />
+          </div>
+        </>
+      )}
     </main>
   );
 }
