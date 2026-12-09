@@ -9,7 +9,15 @@ export interface AttentionRailProps {
   filters: DashboardFilters;
 }
 
-export function AttentionRail({ lowStock, pending, filters }: AttentionRailProps) {
+const MAX_PER_GROUP = 5;
+
+export function AttentionRail({
+  lowStock: allLowStock,
+  pending: allPending,
+  filters,
+}: AttentionRailProps) {
+  const lowStock = allLowStock.slice(0, MAX_PER_GROUP);
+  const pending = allPending.slice(0, MAX_PER_GROUP);
   return (
     <aside className="panel panel-slot-side" aria-labelledby="attention-heading">
       <div className="panel-header">
