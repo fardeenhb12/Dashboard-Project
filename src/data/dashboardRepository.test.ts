@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type {
   DashboardQuery,
   IndicatorId,
@@ -270,6 +270,25 @@ describe("mock dashboard repository", () => {
     );
     expect(ageMinutes).toBe(20);
     expect(ageMinutes).toBeGreaterThan(15);
+  });
+
+  test("stamps each call with the time it was made", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-07T12:00:00.000Z"));
+      const repository = createMockDashboardRepository();
+
+      const first = await repository.getSnapshot(query());
+      vi.setSystemTime(new Date("2026-12-07T12:05:00.000Z"));
+      const second = await repository.getSnapshot(query());
+
+      expect(second.generatedAt).not.toBe(first.generatedAt);
+      expect(
+        Date.parse(second.generatedAt) - Date.parse(first.generatedAt),
+      ).toBe(5 * MINUTE_MS);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("an empty catalog zeroes the stock cards and their rail group", async () => {

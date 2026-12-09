@@ -46,11 +46,14 @@ export function defaultDashboardQuery(now: Date = new Date()): DashboardQuery {
 export function createMockDashboardRepository(
   options: MockDashboardOptions = {},
 ): DashboardRepository {
-  const now = options.now ?? new Date();
-  const fixture = createDashboardFixture(now, options.scenario);
+  // A fixed `now` keeps tests deterministic; without it every call reads the
+  // clock, so `generatedAt` and the stale note follow a real Refresh.
+  const clock = options.now ? () => options.now! : () => new Date();
 
   return {
     async getSnapshot(query) {
+      const now = clock();
+      const fixture = createDashboardFixture(now, options.scenario);
       return buildSnapshot(
         fixture,
         query,
