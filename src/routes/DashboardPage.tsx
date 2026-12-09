@@ -7,6 +7,7 @@ import {
   type DashboardFilters,
 } from "../app/dashboardFilters";
 import { navigate, useLocation } from "../app/location";
+import { formatLocalTime } from "../app/format";
 import { AttentionRail } from "../components/AttentionRail";
 import { FilterBar } from "../components/FilterBar";
 import { IndicatorGrid } from "../components/IndicatorGrid";
@@ -110,12 +111,7 @@ export function DashboardPage({
   const stale =
     snapshot !== null &&
     now().getTime() - Date.parse(snapshot.generatedAt) > 15 * MINUTE_MS;
-  const updatedAt = snapshot
-    ? new Date(snapshot.generatedAt).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const updatedAt = snapshot ? formatLocalTime(snapshot.generatedAt) : "";
 
   return (
     <main className="page-shell">

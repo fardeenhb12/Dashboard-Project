@@ -283,7 +283,10 @@ describe("DashboardPage", () => {
     renderDashboard(createMockDashboardRepository({ now: NOW, staleMinutes: 20 }));
 
     await screen.findByRole("link", { name: /total items/i });
-    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
+    const generatedAt = new Date(NOW.getTime() - 20 * 60 * 1000);
+    const hours = String(generatedAt.getHours()).padStart(2, "0");
+    const minutes = String(generatedAt.getMinutes()).padStart(2, "0");
+    expect(screen.getByText(`Updated ${hours}:${minutes}`)).toBeInTheDocument();
   });
 
   test("does not show an Updated time for fresh data", async () => {

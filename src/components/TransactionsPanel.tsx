@@ -1,4 +1,5 @@
 import { Link } from "../app/Link";
+import { formatLocalDateTime } from "../app/format";
 import type { DashboardFilters } from "../app/dashboardFilters";
 import { ledgerHref, ledgerItemHref } from "../app/dashboardView";
 import { zoneName } from "../data/zones";
@@ -11,10 +12,6 @@ export interface TransactionsPanelProps {
 }
 
 const MAX_ROWS = 10;
-
-function formatOccurredAt(iso: string): string {
-  return iso.slice(0, 16).replace("T", " ");
-}
 
 function newestFirst(rows: TransactionRow[]): TransactionRow[] {
   return [...rows]
@@ -72,7 +69,7 @@ export function TransactionsPanel({
             <tbody>
               {visibleRows.map((row) => (
                 <tr key={row.id}>
-                  <td className="col-date">{formatOccurredAt(row.occurredAt)}</td>
+                  <td className="col-date">{formatLocalDateTime(row.occurredAt)}</td>
                   <td className="col-item">
                     <Link to={ledgerItemHref(filters, row.itemId)}>{row.itemName}</Link>
                     <span className="cell-detail">{zoneName(row.zoneId)}</span>
