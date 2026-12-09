@@ -635,7 +635,7 @@ Apply §4.2 first-match order after each command, not a manually assigned status
 | Then B receives 10 undamaged | Completed (row 6); per-line accounting holds for A and B |
 | Receive 6 with damaged 1, accept shortage 4 but damage still open | Partially Received (row 8); only damage disposition permits completion |
 | Receive cumulative 6, then 8, then retry 8 | Only 6 then 2 stock units post; repeat totals add zero; same operation ID adds no events |
-| Try a new receipt operation after accepted shortage or completion | `invalid_status`; quantities and balances unchanged (an exact replay still returns its prior result) |
+| Try a new receipt on a line with accepted shortage, or any new receipt on a finalized request | `invalid_status`; quantities and balances unchanged. Other unfinished lines may still receive; exact replays return their prior result |
 
 ## 15. Decisions taken in this spec
 
