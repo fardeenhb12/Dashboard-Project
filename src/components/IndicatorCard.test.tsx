@@ -2,11 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { DEFAULT_FILTERS } from "../app/dashboardFilters";
 import { INDICATOR_LABELS } from "../app/dashboardView";
-import type {
-  IndicatorId,
-  IndicatorResult,
-  IndicatorValue,
-} from "../domain/dashboard";
+import type { IndicatorId, IndicatorResult, IndicatorValue } from "../domain/dashboard";
 import { IndicatorCard } from "./IndicatorCard";
 
 const filters = DEFAULT_FILTERS;
@@ -19,18 +15,9 @@ function value(
   return { id, value: amount, status };
 }
 
-function renderCard(
-  id: IndicatorId,
-  result: IndicatorResult,
-  onRetry = vi.fn(),
-) {
+function renderCard(id: IndicatorId, result: IndicatorResult, onRetry = vi.fn()) {
   return render(
-    <IndicatorCard
-      id={id}
-      result={result}
-      filters={filters}
-      onRetry={onRetry}
-    />,
+    <IndicatorCard id={id} result={result} filters={filters} onRetry={onRetry} />,
   );
 }
 
@@ -38,9 +25,7 @@ describe("IndicatorCard", () => {
   test("a value card reads as one string with its label, value, and unit", () => {
     renderCard("lowStock", value("lowStock", 6));
 
-    expect(
-      screen.getByRole("link", { name: "Low stock, 6 items" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Low stock, 6 items" })).toBeInTheDocument();
   });
 
   test("a zero value renders the card's own empty sentence, not a bare 0", () => {
@@ -74,9 +59,7 @@ describe("IndicatorCard", () => {
       onRetry,
     );
 
-    expect(
-      screen.getByText("Could not load Low stock. Try again."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Could not load Low stock. Try again.")).toBeInTheDocument();
     expect(screen.queryByText("6")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -101,9 +84,7 @@ describe("IndicatorCard", () => {
       </>,
     );
 
-    expect(
-      screen.getByText("Could not load Low stock. Try again."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Could not load Low stock. Try again.")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Available stock, 98 units" }),
     ).toHaveTextContent("98");
@@ -127,9 +108,7 @@ describe("IndicatorCard", () => {
     critical.unmount();
 
     renderCard("lowStock", value("lowStock", 6, "ok"));
-    expect(
-      screen.getByRole("link", { name: "Low stock, 6 items" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Low stock, 6 items" })).toBeInTheDocument();
     expect(screen.queryByText("Needs attention")).not.toBeInTheDocument();
     expect(screen.queryByText("Urgent")).not.toBeInTheDocument();
   });

@@ -22,6 +22,15 @@ describe("dashboard layout breakpoints", () => {
     );
   });
 
+  test("keeps a 3px focus ring and never removes an outline without replacing it", () => {
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*3px\s+solid/);
+    for (const rule of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+      if (/outline:\s*(none|0)\b/.test(rule[2])) {
+        expect(rule[2]).toMatch(/box-shadow|border/);
+      }
+    }
+  });
+
   test("collapses the transactions table to item and quantity below 768px", () => {
     const mobile =
       css.match(/@media\s*\(max-width:\s*767px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
