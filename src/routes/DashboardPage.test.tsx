@@ -54,6 +54,18 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  test("the attention rail precedes the transactions panel in the DOM", async () => {
+    renderDashboard();
+    await screen.findByRole("link", { name: /^Total items/ });
+
+    const rail = screen.getByRole("complementary");
+    const table = screen.getByRole("table");
+
+    expect(
+      rail.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   test("changing Zone updates the URL and scopes request cards without changing stock cards", async () => {
     renderDashboard();
     await screen.findByRole("link", { name: /pending requests/i });
@@ -180,8 +192,9 @@ describe("DashboardPage", () => {
 
     renderDashboard(repository);
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Could not load the dashboard.");
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Could not load the dashboard.");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     shouldFail = false;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -270,7 +283,10 @@ describe("DashboardPage", () => {
     renderDashboard(createMockDashboardRepository({ now: NOW, staleMinutes: 20 }));
 
     await screen.findByRole("link", { name: /total items/i });
-    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
+    const generatedAt = new Date(NOW.getTime() - 20 * 60 * 1000);
+    const hours = String(generatedAt.getHours()).padStart(2, "0");
+    const minutes = String(generatedAt.getMinutes()).padStart(2, "0");
+    expect(screen.getByText(`Updated ${hours}:${minutes}`)).toBeInTheDocument();
   });
 
   test("does not show an Updated time for fresh data", async () => {
@@ -278,6 +294,104 @@ describe("DashboardPage", () => {
 
     await screen.findByRole("link", { name: /total items/i });
     expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
+  });
+
+  test("does not claim the panels are empty before the first snapshot arrives", () => {
+    const pending: DashboardRepository = { getSnapshot: () => new Promise(() => {}) };
+    renderDashboard(pending);
+
+    expect(screen.queryByText(/no movements yet/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("All items above reorder level.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No requests waiting.")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Key indicators" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    expect(screen.getByText("Loading movements…")).toBeInTheDocument();
+    expect(screen.getByText("Loading attention items…")).toBeInTheDocument();
+  });
+
+  test("a filter change does not keep the previous view while the new request is pending", async () => {
+    const baseRepo = createMockDashboardRepository({ now: NOW });
+    let calls = 0;
+    const repository: DashboardRepository = {
+      getSnapshot(query) {
+        calls += 1;
+        if (calls === 1) return baseRepo.getSnapshot(query);
+        return new Promise<DashboardSnapshot>(() => {});
+      },
+    };
+    renderDashboard(repository);
+    await screen.findByRole("link", { name: /^Pending requests/ });
+
+    fireEvent.change(screen.getByLabelText("Zone"), {
+      target: { value: "zone-north" },
+    });
+
+    expect(
+      screen.queryByRole("link", { name: /^Pending requests/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Key indicators" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+  });
+
+  test("a failed filter change never shows the previous filter's numbers", async () => {
+    const baseRepo = createMockDashboardRepository({ now: NOW });
+    let calls = 0;
+    const repository: DashboardRepository = {
+      getSnapshot(query) {
+        calls += 1;
+        return calls === 1
+          ? baseRepo.getSnapshot(query)
+          : Promise.reject(new Error("down"));
+      },
+    };
+    renderDashboard(repository);
+    await screen.findByRole("link", { name: /^Pending requests/ });
+
+    fireEvent.change(screen.getByLabelText("Zone"), {
+      target: { value: "zone-north" },
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("Could not load the dashboard.").length,
+      ).toBeGreaterThan(0),
+    );
+    expect(
+      screen.queryByRole("link", { name: /^Pending requests/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/no movements yet/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("All items above reorder level.")).not.toBeInTheDocument();
+  });
+
+  test("a failed refresh keeps the view it already had", async () => {
+    const baseRepo = createMockDashboardRepository({ now: NOW });
+    let calls = 0;
+    const repository: DashboardRepository = {
+      getSnapshot(query) {
+        calls += 1;
+        return calls === 1
+          ? baseRepo.getSnapshot(query)
+          : Promise.reject(new Error("down"));
+      },
+    };
+    renderDashboard(repository);
+    await screen.findByRole("link", { name: /^Pending requests/ });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("Could not load the dashboard.").length,
+      ).toBeGreaterThan(0),
+    );
+    expect(screen.getByRole("link", { name: /^Pending requests/ })).toHaveTextContent(
+      "7",
+    );
   });
 
   test("re-reads the snapshot on window focus", async () => {

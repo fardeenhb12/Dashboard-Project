@@ -53,23 +53,28 @@ describe("dashboardFilters", () => {
     expect(Date.parse(query.to) - Date.parse(query.from)).toBe(30 * DAY_MS);
   });
 
-  test("a custom range is whole UTC days", () => {
+  test("a custom range covers full local calendar days", () => {
     const query = filtersToQuery(
       { zone: "all", range: "custom", from: "2026-11-01", to: "2026-11-30" },
       NOW,
     );
     expect(query.rangeDays).toBe(30);
-    expect(query.from).toBe("2026-11-01T00:00:00.000Z");
-    expect(query.to).toBe("2026-11-30T23:59:59.999Z");
+    expect(query.from).toBe(new Date(2026, 10, 1, 0, 0, 0, 0).toISOString());
+    expect(query.to).toBe(new Date(2026, 10, 30, 23, 59, 59, 999).toISOString());
   });
 
-  test("an empty custom range is filled with the last seven days", () => {
+  test("isoDate reads the local calendar day, not the UTC one", () => {
+    expect(isoDate(new Date(2026, 11, 9, 3, 0, 0, 0))).toBe("2026-12-09");
+  });
+
+  test("an empty custom range is filled with the last seven local days", () => {
     expect(isoDate(NOW)).toBe("2026-12-07");
-    expect(completeCustomRange({ ...DEFAULT_FILTERS, range: "custom" }, NOW)).toEqual({
+    const early = new Date(2026, 11, 9, 3, 0, 0, 0);
+    expect(completeCustomRange({ ...DEFAULT_FILTERS, range: "custom" }, early)).toEqual({
       zone: "all",
       range: "custom",
-      from: "2026-12-01",
-      to: "2026-12-07",
+      from: "2026-12-03",
+      to: "2026-12-09",
     });
   });
 });

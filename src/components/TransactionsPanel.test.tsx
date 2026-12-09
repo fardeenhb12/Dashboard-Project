@@ -69,6 +69,20 @@ describe("TransactionsPanel", () => {
     });
   });
 
+  test("renders row times in local time, not the raw UTC ISO string", () => {
+    const local = new Date(2026, 11, 7, 9, 5);
+    render(
+      <TransactionsPanel
+        rows={[row(1, { occurredAt: local.toISOString() })]}
+        filters={DEFAULT_FILTERS}
+      />,
+    );
+
+    expect(within(dataRows()[0]).getAllByRole("cell")[0]).toHaveTextContent(
+      "2026-12-07 09:05",
+    );
+  });
+
   test("every row reaches the ledger through its item link with the active filters", () => {
     const filters = {
       ...DEFAULT_FILTERS,

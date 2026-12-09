@@ -38,7 +38,22 @@ function isValidIsoDate(raw: string | null): raw is string {
 }
 
 export function isoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+// A raw `from`/`to` value is a local calendar day, not an instant.
+function localDay(raw: string): Date | null {
+  if (!isValidIsoDate(raw)) return null;
+  const [year, month, day] = raw.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function calendarDayNumber(raw: string): number {
+  const [year, month, day] = raw.split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / DAY_MS;
 }
 
 export function parseFilters(search: string): DashboardFilters {
@@ -82,8 +97,10 @@ export function completeCustomRange(
   }
 
   const to = filters.to || isoDate(now);
-  const toMs = isValidIsoDate(to) ? Date.parse(`${to}T00:00:00.000Z`) : now.getTime();
-  const from = filters.from || isoDate(new Date(toMs - 6 * DAY_MS));
+  const toDate = localDay(to) ?? now;
+  const from =
+    filters.from ||
+    isoDate(new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() - 6));
 
   return { ...filters, from, to };
 }
@@ -107,14 +124,22 @@ export function filtersToQuery(
     isValidIsoDate(filters.to) &&
     filters.from <= filters.to
   ) {
-    const fromMs = Date.parse(`${filters.from}T00:00:00.000Z`);
-    const toMs = Date.parse(`${filters.to}T00:00:00.000Z`);
-    const rangeDays = Math.round((toMs - fromMs) / DAY_MS) + 1;
+    const fromDate = localDay(filters.from)!;
+    const toDate = localDay(filters.to)!;
+    const rangeDays = calendarDayNumber(filters.to) - calendarDayNumber(filters.from) + 1;
     return {
       zone: filters.zone,
       rangeDays,
-      from: `${filters.from}T00:00:00.000Z`,
-      to: `${filters.to}T23:59:59.999Z`,
+      from: fromDate.toISOString(),
+      to: new Date(
+        toDate.getFullYear(),
+        toDate.getMonth(),
+        toDate.getDate(),
+        23,
+        59,
+        59,
+        999,
+      ).toISOString(),
     };
   }
 
