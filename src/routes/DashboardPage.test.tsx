@@ -54,6 +54,18 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  test("the attention rail precedes the transactions panel in the DOM", async () => {
+    renderDashboard();
+    await screen.findByRole("link", { name: /^Total items/ });
+
+    const rail = screen.getByRole("complementary");
+    const table = screen.getByRole("table");
+
+    expect(
+      rail.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   test("changing Zone updates the URL and scopes request cards without changing stock cards", async () => {
     renderDashboard();
     await screen.findByRole("link", { name: /pending requests/i });
@@ -180,8 +192,9 @@ describe("DashboardPage", () => {
 
     renderDashboard(repository);
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Could not load the dashboard.");
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Could not load the dashboard.");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     shouldFail = false;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));

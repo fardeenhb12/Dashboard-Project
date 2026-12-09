@@ -3,6 +3,7 @@
   --surface: #ffffff;
   --surface-muted: #eef1f5;
   --border: #d5dce4;
+  --control-border: #6b7683;
   --text: #141c24;
   --text-muted: #4b5a69;
   --accent: #0f5499;
@@ -96,7 +97,7 @@ a {
 .btn {
   min-height: 2.375rem;
   padding: 0.4rem 0.65rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
@@ -250,10 +251,6 @@ a {
   background: var(--surface);
 }
 
-.panel-slot-side {
-  order: -1;
-}
-
 .panel-header {
   display: flex;
   align-items: baseline;
@@ -373,6 +370,6 @@ a {
   }
 
   .panel-slot-side {
-    order: 0;
+    order: 1;
   }
 }

@@ -136,7 +136,7 @@ export function DashboardPage({
       </p>
 
       {error && (
-        <div role="alert" className="error-banner">
+        <div className="error-banner">
           <p>{error}</p>
           <button type="button" className="btn" onClick={handleRefresh}>
             Retry
@@ -154,14 +154,14 @@ export function DashboardPage({
           />
 
           <div className="dashboard-panels">
-            <TransactionsPanel
-              rows={snapshot?.recentTransactions ?? []}
-              filters={filters}
-              loading={isLoading && snapshot === null}
-            />
             <AttentionRail
               lowStock={snapshot?.attention.lowStock ?? []}
               pending={snapshot?.attention.pending ?? []}
+              filters={filters}
+              loading={isLoading && snapshot === null}
+            />
+            <TransactionsPanel
+              rows={snapshot?.recentTransactions ?? []}
               filters={filters}
               loading={isLoading && snapshot === null}
             />
