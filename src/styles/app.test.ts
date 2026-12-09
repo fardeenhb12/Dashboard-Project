@@ -21,4 +21,17 @@ describe("dashboard layout breakpoints", () => {
       /@media\s*\(min-width:\s*1280px\)\s*\{[\s\S]*?grid-template-columns:\s*2fr\s+1fr/,
     );
   });
+
+  test("collapses the transactions table to item and quantity below 768px", () => {
+    const mobile =
+      css.match(/@media\s*\(max-width:\s*767px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+
+    expect(mobile).not.toBe("");
+    expect(mobile).toMatch(
+      /\.transactions-table\s+\.col-date[\s\S]*?\.col-zone[\s\S]*?\.col-direction[\s\S]*?display:\s*none/,
+    );
+    expect(mobile).not.toMatch(/\.col-item[^{]*\{[^}]*display:\s*none/);
+    expect(mobile).not.toMatch(/\.col-quantity[^{]*\{[^}]*display:\s*none/);
+    expect(mobile).toMatch(/\.cell-detail[\s\S]*?display:\s*block/);
+  });
 });
