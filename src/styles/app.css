@@ -286,6 +286,24 @@ a {
   font-weight: 600;
 }
 
+.cell-detail {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .transactions-table .col-date,
+  .transactions-table .col-zone,
+  .transactions-table .col-direction {
+    display: none;
+  }
+
+  .transactions-table .cell-detail {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+}
+
 .attention-list {
   list-style: none;
   margin: 0;

@@ -42,6 +42,10 @@ export function ledgerHref(filters: DashboardFilters): string {
   return buildHref("/ledger", filters);
 }
 
+export function ledgerItemHref(filters: DashboardFilters, itemId: string): string {
+  return buildHref("/ledger", filters, { item: itemId });
+}
+
 export function indicatorHref(id: IndicatorId, filters: DashboardFilters): string {
   switch (id) {
     case "totalItems":
