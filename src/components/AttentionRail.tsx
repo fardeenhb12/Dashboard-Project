@@ -1,0 +1,63 @@
+import { Link } from "../app/Link";
+import type { DashboardFilters } from "../app/dashboardFilters";
+import { lowStockHref, pendingRequestHref } from "../app/dashboardView";
+import type { ItemRow, RequestRow } from "../domain/dashboard";
+
+export interface AttentionRailProps {
+  lowStock: ItemRow[];
+  pending: RequestRow[];
+  filters: DashboardFilters;
+}
+
+export function AttentionRail({ lowStock, pending, filters }: AttentionRailProps) {
+  return (
+    <aside className="panel panel-slot-side" aria-labelledby="attention-heading">
+      <div className="panel-header">
+        <h2 id="attention-heading">Needs attention</h2>
+      </div>
+
+      <section aria-labelledby="attention-low-stock">
+        <h3 id="attention-low-stock">Low stock</h3>
+        {lowStock.length === 0 ? (
+          <p className="empty-state">All items above reorder level.</p>
+        ) : (
+          <ul className="attention-list">
+            {lowStock.map((item) => (
+              <li key={item.id}>
+                <Link className="attention-link" to={lowStockHref(filters)}>
+                  <span>{item.name}</span>
+                  <span className="attention-meta">
+                    {item.available} / {item.reorderLevel} {item.unit}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="attention-pending">
+        <h3 id="attention-pending">Pending requests</h3>
+        {pending.length === 0 ? (
+          <p className="empty-state">No requests waiting.</p>
+        ) : (
+          <ul className="attention-list">
+            {pending.map((request) => (
+              <li key={request.id}>
+                <Link
+                  className="attention-link"
+                  to={pendingRequestHref(filters, request.reference)}
+                >
+                  <span>{request.reference}</span>
+                  <span className="attention-meta">
+                    {request.zoneName} · {request.itemCount} items
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </aside>
+  );
+}
