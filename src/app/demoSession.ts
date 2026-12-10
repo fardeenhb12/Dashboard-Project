@@ -1,0 +1,41 @@
+// The demo has no authentication. The acting actor is a UI choice that persists
+// for the session; the server-side story is out of scope (request-workflow §2).
+
+import { actorById, defaultActorId } from "../data/actors";
+import { createRequestStore } from "../data/requestStore";
+import type { Actor } from "../domain/access";
+
+export const DEMO_ACTOR_STORAGE_KEY = "stationery.demoActor.v1";
+
+function storage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function actorOrThrow(id: string): Actor {
+  const actor = actorById(id);
+  if (actor === null) throw new Error(`Unknown demo actor: ${id}`);
+  return actor;
+}
+
+/** The stored actor when it still sits at this office, else that office's default. */
+export function currentActor(officeId: string): Actor {
+  const storedId = storage()?.getItem(DEMO_ACTOR_STORAGE_KEY) ?? null;
+  const stored = storedId === null ? null : actorById(storedId);
+  if (stored !== null && stored.officeId === officeId) return stored;
+  return actorOrThrow(defaultActorId(officeId) || defaultActorId("admin"));
+}
+
+export function setCurrentActorId(id: string): void {
+  storage()?.setItem(DEMO_ACTOR_STORAGE_KEY, id);
+}
+
+/** Restores the request fixtures and drops the chosen actor. */
+export function resetDemoData(): void {
+  storage()?.removeItem(DEMO_ACTOR_STORAGE_KEY);
+  createRequestStore().reset();
+}

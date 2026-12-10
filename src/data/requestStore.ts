@@ -1,4 +1,11 @@
 import {
+  authorize,
+  isVisible,
+  type AccessDecision,
+  type Actor,
+  type RequestAction,
+} from "../domain/access";
+import {
   assertStoreInvariants,
   type OfficeStockBalance,
   type RequestStoreSnapshot,
@@ -24,6 +31,11 @@ export interface RequestStore {
   listRequests(): StockRequest[];
   getRequest(id: string): StockRequest | null;
   listBalances(officeId?: string): OfficeStockBalance[];
+  /** Requests the actor's office may see; everything else reads as not-found. */
+  listVisibleRequests(actor: Actor): StockRequest[];
+  getVisibleRequest(actor: Actor, id: string): StockRequest | null;
+  /** §3 command guard, at the repository boundary. */
+  check(actor: Actor, action: RequestAction, requestId?: string): AccessDecision;
   reset(): RequestStoreSnapshot;
 }
 
@@ -115,6 +127,24 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       return officeId === undefined
         ? copy
         : copy.filter((balance) => balance.officeId === officeId);
+    },
+    listVisibleRequests(actor) {
+      return state.requests
+        .filter((request) => isVisible(actor, request))
+        .map((request) => structuredClone(request));
+    },
+    getVisibleRequest(actor, id) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match || !isVisible(actor, match)) return null;
+      return structuredClone(match);
+    },
+    check(actor, action, requestId) {
+      if (action === "viewCatalog" || requestId === undefined) {
+        return authorize(actor, action);
+      }
+      const match = state.requests.find((request) => request.id === requestId);
+      if (!match) return { ok: false, code: "not_found" };
+      return authorize(actor, action, match);
     },
     reset() {
       const fresh = createRequestFixture(now());
