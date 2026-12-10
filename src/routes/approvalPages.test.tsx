@@ -76,6 +76,22 @@ test("the fulfilling manager cancels a pre-dispatch request with a reason", () =
   expect(screen.getByText(/Request cancelled: Cancelled/)).toBeInTheDocument();
 });
 
+test("a zone manager can raise the branch shortfall from a partial approval", () => {
+  resetLocation("/approvals/req-partial?role=zone&office=zone-north");
+  window.localStorage.setItem(
+    "stationery.demoActor.v1",
+    "zone_inv_manager-zone-north-1",
+  );
+  render(<ApprovalDetailPage requestId="req-partial" now={() => NOW} />);
+
+  expect(
+    screen.getByRole("link", { name: /request shortfall from admin/i }),
+  ).toHaveAttribute(
+    "href",
+    "/requests/new?kind=replenishment&linkedTo=req-partial&role=zone&office=zone-north",
+  );
+});
+
 test("the queue and detail hide a request from another zone", () => {
   resetLocation("/approvals/req-review?role=zone&office=zone-north");
   render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);

@@ -78,6 +78,24 @@ test("refuses a quantity below one", async () => {
   ).toBeInTheDocument();
 });
 
+test("prefills a replenishment from the branch shortfall", async () => {
+  resetLocation(
+    "/requests/new?kind=replenishment&linkedTo=req-partial&role=zone&office=zone-north",
+  );
+  window.localStorage.setItem(
+    "stationery.demoActor.v1",
+    "zone_inv_manager-zone-north-1",
+  );
+
+  render(<NewRequestPage repository={repository} />);
+  expect(
+    await screen.findByRole("heading", { name: /new replenishment request/i }),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText(/justification/i)).toHaveValue(
+    "Shortfall from ST-REQ-2026-00004",
+  );
+});
+
 test("asks an actor without the requester role to switch", async () => {
   resetLocation("/requests/new?role=branch&office=branch-south-1");
   window.localStorage.setItem(
@@ -87,7 +105,7 @@ test("asks an actor without the requester role to switch", async () => {
 
   render(<NewRequestPage repository={repository} />);
   expect(
-    await screen.findByText(/only a branch requester can raise a request/i),
+    await screen.findByText(/only a branch requester can raise this request/i),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /submit request/i })).toBeNull();
 });

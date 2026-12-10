@@ -8,7 +8,7 @@ import { createMockInventoryRepository } from "../data/inventoryRepository";
 import { createRequestStore } from "../data/requestStore";
 import type { InventoryRepository, InventoryRow } from "../domain/inventory";
 import { canPerform } from "../domain/access";
-import type { CommandError } from "../domain/request";
+import type { CommandError, RequestKind } from "../domain/request";
 
 export interface NewRequestPageProps {
   repository?: InventoryRepository;
@@ -27,7 +27,7 @@ function messageForError(code: CommandError): string {
       return "Justification is required.";
     case "forbidden_role":
     case "self_approval":
-      return "This demo actor cannot raise a branch request.";
+      return "This demo actor cannot raise this request.";
     case "not_found":
     case "invalid_status":
       return "That draft is no longer available.";
@@ -41,10 +41,21 @@ export function NewRequestPage({
   now = () => new Date(),
 }: NewRequestPageProps = {}) {
   const { pathname, search } = useLocation();
+  const params = new URLSearchParams(search);
+  const kind: RequestKind =
+    params.get("kind") === "replenishment" ? "replenishment" : "branch";
+  const linkedTo = params.get("linkedTo");
   const context = contextFromLocation(pathname, search);
-  const officeId = context?.role === "branch" ? context.officeId : firstBranchId();
+  const officeId =
+    kind === "replenishment"
+      ? (context?.officeId ?? OFFICES.find((office) => office.role === "zone")?.id ?? "zone-north")
+      : (context?.role === "branch" ? context.officeId : firstBranchId());
   const actor = currentActor(officeId);
-  const allowed = canPerform(actor.role, "createBranchRequest");
+  const allowed = canPerform(
+    actor.role,
+    kind === "branch" ? "createBranchRequest" : "createReplenishmentRequest",
+  );
+  const actionLabel = kind === "branch" ? "Branch Requester" : "Zone Inventory Manager";
 
   const repository = useMemo(
     () => repositoryProp ?? createMockInventoryRepository({ now: now() }),
@@ -52,10 +63,22 @@ export function NewRequestPage({
   );
   const store = useMemo(() => createRequestStore({ now }), [now]);
 
+  const prefill = (() => {
+    if (linkedTo === null) return { quantities: {} as Record<string, string>, justification: "" };
+    const linked = store.getVisibleRequest(actor, linkedTo);
+    if (linked === null) return { quantities: {} as Record<string, string>, justification: "" };
+    const quantities: Record<string, string> = {};
+    for (const line of linked.lines) {
+      const gap = line.requestedQuantity - line.approvedQuantity;
+      if (gap > 0) quantities[line.itemId] = String(gap);
+    }
+    return { quantities, justification: `Shortfall from ${linked.reference}` };
+  })();
+
   const [rows, setRows] = useState<InventoryRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [quantities, setQuantities] = useState<Record<string, string>>({});
-  const [justification, setJustification] = useState("");
+  const [quantities, setQuantities] = useState<Record<string, string>>(prefill.quantities);
+  const [justification, setJustification] = useState(prefill.justification);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,9 +110,10 @@ export function NewRequestPage({
     const result =
       draftId === null
         ? store.createDraft(actor, {
-            kind: "branch",
+            kind,
             lines: lines(),
             justification,
+            linkedRequestId: linkedTo,
           })
         : store.updateDraft(actor, draftId, { lines: lines(), justification });
 
@@ -107,9 +131,10 @@ export function NewRequestPage({
     let id = draftId;
     if (id === null) {
       const created = store.createDraft(actor, {
-        kind: "branch",
+        kind,
         lines: lines(),
         justification,
+        linkedRequestId: linkedTo,
       });
       if (!created.ok) {
         setError(messageForError(created.code));
@@ -144,9 +169,9 @@ export function NewRequestPage({
     <main className="page-shell">
       <header className="dashboard-header">
         <div>
-          <h1>New branch request</h1>
+          <h1>{kind === "branch" ? "New branch request" : "New replenishment request"}</h1>
           <p>
-            {officeName(officeId)} · Branch Requester · synthetic data
+            {officeName(officeId)} · {actionLabel} · synthetic data
           </p>
         </div>
         <Link className="btn" to="/requests">
@@ -157,7 +182,7 @@ export function NewRequestPage({
       {!allowed ? (
         <section className="panel">
           <p className="empty-state">
-            Only a Branch Requester can raise a request. Pick one in the Demo actor
+            Only a {actionLabel} can raise this request. Pick one in the Demo actor
             selector.
           </p>
         </section>
