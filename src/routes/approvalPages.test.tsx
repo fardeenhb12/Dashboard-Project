@@ -1,0 +1,55 @@
+import { beforeEach, expect, test } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { resetLocation } from "../app/location";
+import { ApprovalDetailPage } from "./ApprovalDetailPage";
+import { ApprovalQueuePage } from "./ApprovalQueuePage";
+
+const NOW = new Date("2026-12-10T06:00:00.000Z");
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+test("the queue lists only incoming requests for the actor's zone", () => {
+  resetLocation("/approvals?role=zone&office=zone-south");
+  render(<ApprovalQueuePage />);
+
+  expect(screen.getByText("ST-REQ-2026-00002")).toBeInTheDocument();
+  expect(screen.queryByText("ST-REQ-2026-00001")).toBeNull();
+});
+
+test("a partial decision with a reason derives Partially Approved", () => {
+  resetLocation("/approvals/req-review?role=zone&office=zone-south");
+  render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);
+
+  fireEvent.change(screen.getByLabelText("Approve item-paper"), {
+    target: { value: "5" },
+  });
+  fireEvent.change(screen.getByLabelText("Reason for item-paper"), {
+    target: { value: "Budget allows five" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /record decision/i }));
+
+  expect(screen.getByText(/Decision recorded: Partially Approved/)).toBeInTheDocument();
+  expect(screen.getByText(/12 requested, 5 approved — 7 short: Budget allows five/)).toBeInTheDocument();
+});
+
+test("a reduction without a reason is refused", () => {
+  resetLocation("/approvals/req-review?role=zone&office=zone-south");
+  render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);
+
+  fireEvent.change(screen.getByLabelText("Approve item-paper"), {
+    target: { value: "3" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /record decision/i }));
+
+  expect(
+    screen.getByText("A reason is required for every reduction."),
+  ).toBeInTheDocument();
+});
+
+test("the queue and detail hide a request from another zone", () => {
+  resetLocation("/approvals/req-review?role=zone&office=zone-north");
+  render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);
+  expect(screen.getByText(/not visible to North Zone/)).toBeInTheDocument();
+});
