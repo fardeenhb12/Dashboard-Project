@@ -134,6 +134,12 @@ export interface RequestStore {
     id: string,
     input: DiscrepancyCommandInput,
   ): CommandResult<StockRequest>;
+  cancel(
+    actor: Actor,
+    id: string,
+    reason: string,
+    expectedVersion?: number,
+  ): CommandResult<StockRequest>;
   decide(
     actor: Actor,
     id: string,
@@ -1434,6 +1440,85 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
           ...state.operations,
           { operationId: input.operationId, requestId: id, fingerprint },
         ],
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    cancel(actor, id, reason, expectedVersion) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "cancelBeforeDispatch", match);
+      if (!guard.ok) return guard;
+      const cancellable: RequestStatus[] = [
+        "Submitted",
+        "Under Review",
+        "Approved",
+        "Partially Approved",
+        "Awaiting Stock",
+        "Ready for Dispatch",
+      ];
+      if (!cancellable.includes(match.status)) {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (reason.trim() === "") return { ok: false, code: "reason_required" };
+      if (expectedVersion !== undefined && expectedVersion !== match.version) {
+        return { ok: false, code: "stale_version" };
+      }
+
+      const at = now().toISOString();
+      const balances = state.balances.map((row) => ({ ...row }));
+      const ledger: StockLedgerEntry[] = [...state.ledger];
+      const changes: RequestEventChange[] = [];
+      const lines = match.lines.map((line) => {
+        if (line.reservedQuantity > 0) {
+          const row = balances.find(
+            (candidate) =>
+              candidate.officeId === match.toOfficeId && candidate.itemId === line.itemId,
+          );
+          if (row) {
+            row.reserved -= line.reservedQuantity;
+            row.available += line.reservedQuantity;
+          }
+          ledger.push({
+            id: newId("ledger"),
+            officeId: match.toOfficeId,
+            itemId: line.itemId,
+            requestId: match.id,
+            lineId: line.id,
+            kind: "release",
+            quantity: line.reservedQuantity,
+            actorId: actor.id,
+            at,
+            reason: reason.trim(),
+          });
+          changes.push({
+            lineId: line.id,
+            field: "reservedQuantity",
+            from: line.reservedQuantity,
+            to: 0,
+          });
+        }
+        return { ...line, reservedQuantity: 0 };
+      });
+
+      const facts: RequestFacts = {
+        ...match,
+        lines,
+        cancelledAt: at,
+        events: [
+          ...match.events,
+          {
+            ...requestEvent("cancelled", actor, at, match.status, "Cancelled", changes),
+            reason: reason.trim(),
+          },
+        ],
+        version: match.version + 1,
+      };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        balances,
+        ledger,
         requests: state.requests.map((request) => (request.id === id ? updated : request)),
       });
       return { ok: true, data: structuredClone(updated) };

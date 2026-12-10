@@ -60,6 +60,22 @@ test("the fulfilling manager confirms a prepared dispatch", () => {
   expect(screen.getByText(/Dispatch confirmed: Dispatched/)).toBeInTheDocument();
 });
 
+test("the fulfilling manager cancels a pre-dispatch request with a reason", () => {
+  resetLocation("/approvals/req-approved?role=zone&office=zone-north");
+  window.localStorage.setItem(
+    "stationery.demoActor.v1",
+    "zone_inv_manager-zone-north-1",
+  );
+  render(<ApprovalDetailPage requestId="req-approved" now={() => NOW} />);
+
+  fireEvent.change(screen.getByLabelText(/cancellation reason/i), {
+    target: { value: "Cannot serve this month" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /cancel request/i }));
+
+  expect(screen.getByText(/Request cancelled: Cancelled/)).toBeInTheDocument();
+});
+
 test("the queue and detail hide a request from another zone", () => {
   resetLocation("/approvals/req-review?role=zone&office=zone-north");
   render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);
