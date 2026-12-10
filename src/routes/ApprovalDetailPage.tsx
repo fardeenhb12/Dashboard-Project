@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { currentActor } from "../app/demoSession";
 import { Link } from "../app/Link";
+import { RequestTimeline } from "../components/RequestTimeline";
 import { useLocation } from "../app/location";
 import { contextFromLocation } from "../app/officeView";
 import { officeName } from "../data/offices";
@@ -60,7 +61,7 @@ export function ApprovalDetailPage({
 }: ApprovalDetailPageProps) {
   const { pathname, search } = useLocation();
   const context = contextFromLocation(pathname, search);
-  const officeId = context?.role === "zone" ? context.officeId : "zone-north";
+  const officeId = context?.officeId ?? "zone-north";
   const actor = currentActor(officeId);
   const [store] = useState(() => createRequestStore({ now }));
 
@@ -435,6 +436,11 @@ export function ApprovalDetailPage({
 
         {error !== null && <p className="empty-state">{error}</p>}
         {message !== null && <p className="empty-state">{message}</p>}
+      </section>
+
+      <section className="panel">
+        <h2>Timeline</h2>
+        <RequestTimeline request={request} />
       </section>
     </main>
   );
