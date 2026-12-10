@@ -20,6 +20,7 @@ export function createDashboardFixture(
       : [
           {
             id: "item-pens",
+            category: "Pens and pencils",
             sku: "STA-001",
             name: "Ballpoint Pens",
             available: 40,
@@ -28,6 +29,7 @@ export function createDashboardFixture(
           },
           {
             id: "item-paper",
+            category: "Paper and notebooks",
             sku: "STA-002",
             name: "A4 Paper",
             available: 5,
@@ -36,6 +38,7 @@ export function createDashboardFixture(
           },
           {
             id: "item-stapler",
+            category: "Desk accessories",
             sku: "STA-003",
             name: "Stapler",
             available: 0,
@@ -44,6 +47,7 @@ export function createDashboardFixture(
           },
           {
             id: "item-notebook",
+            category: "Paper and notebooks",
             sku: "STA-004",
             name: "Notebook",
             available: 12,
@@ -52,6 +56,7 @@ export function createDashboardFixture(
           },
           {
             id: "item-tape",
+            category: "Office consumables",
             sku: "STA-005",
             name: "Tape",
             available: 30,
@@ -60,6 +65,7 @@ export function createDashboardFixture(
           },
           {
             id: "item-markers",
+            category: "Pens and pencils",
             sku: "STA-006",
             name: "Whiteboard Markers",
             available: 2,
@@ -68,6 +74,7 @@ export function createDashboardFixture(
           },
           {
             id: "item-glue",
+            category: "Office consumables",
             sku: "STA-007",
             name: "Glue Stick",
             available: 1,
@@ -76,6 +83,7 @@ export function createDashboardFixture(
           },
           {
             id: "item-clips",
+            category: "Files and folders",
             sku: "STA-008",
             name: "Binder Clips",
             available: 8,
