@@ -17,8 +17,10 @@ M2 complete. Working demo on synthetic data:
   dispatch → receive → discrepancy → complete, with cancellation, replenisment, timeline,
   notices, and the append-only stock ledger.
 - Real list screens for requests, transfers, and the ledger.
+- Reporting: KPI cards, eight reports, URL filters, CSV download, and print view.
 
-M3 (reporting) and M4 (advanced) are not started.
+M4 (advanced: catalog management, stock adjustments, policy toggles) is planned in
+`docs/specs/advanced.md` and not started.
 
 ## Stack
 
