@@ -15,6 +15,7 @@ import { RequestsListPage } from "./routes/RequestsListPage";
 import { NotificationsPage } from "./routes/NotificationsPage";
 import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
 import { ReceiptPage } from "./routes/ReceiptPage";
+import { ReportsPage } from "./routes/ReportsPage";
 import { TransfersListPage } from "./routes/TransfersListPage";
 
 export interface AppProps {
@@ -47,6 +48,8 @@ export default function App({
     page = <InventoryPage repository={inventoryRepository} now={now} />;
   } else if (pathname === "/requests/new") {
     page = <NewRequestPage repository={inventoryRepository} now={now} />;
+  } else if (pathname === "/reports") {
+    page = <ReportsPage now={now} />;
   } else if (pathname === "/notifications") {
     page = <NotificationsPage />;
   } else if (pathname === "/approvals") {
