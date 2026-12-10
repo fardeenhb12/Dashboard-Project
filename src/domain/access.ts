@@ -155,7 +155,13 @@ export function authorize(
   request?: StockRequest,
 ): AccessDecision {
   if (!canPerform(actor.role, action)) return deny("forbidden_role");
-  if (action === "viewCatalog") return ALLOW;
+  if (
+    action === "viewCatalog" ||
+    action === "createBranchRequest" ||
+    action === "createReplenishmentRequest"
+  ) {
+    return ALLOW;
+  }
   if (request === undefined) return deny("forbidden_role");
   if (!isVisible(actor, request)) return deny("not_found");
 

@@ -1,0 +1,93 @@
+import { beforeEach, expect, test } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { resetLocation } from "../app/location";
+import type { InventoryRepository } from "../domain/inventory";
+import { NewRequestPage } from "./NewRequestPage";
+
+const repository: InventoryRepository = {
+  async getInventory() {
+    return {
+      scopeLabel: "Central catalog",
+      roleLabel: "Admin",
+      generatedAt: "2026-12-10T06:00:00.000Z",
+      rows: [
+        {
+          id: "item-a4-paper",
+          sku: "ST-A4",
+          name: "A4 Paper",
+          available: 100,
+          reorderLevel: 10,
+          unit: "ream",
+          officeId: "admin",
+          officeName: "Admin Office",
+        },
+      ],
+      totalCount: 1,
+      lowStockCount: 0,
+      stockHidden: false,
+    };
+  },
+};
+
+beforeEach(() => {
+  window.localStorage.clear();
+  resetLocation("/requests/new?role=branch&office=branch-north-1");
+});
+
+async function fill(quantity: string, justification?: string) {
+  render(<NewRequestPage repository={repository} />);
+  fireEvent.change(await screen.findByLabelText(/quantity for a4 paper/i), {
+    target: { value: quantity },
+  });
+  if (justification !== undefined) {
+    fireEvent.change(screen.getByLabelText(/justification/i), {
+      target: { value: justification },
+    });
+  }
+}
+
+test("renders the catalog for a branch requester", async () => {
+  render(<NewRequestPage repository={repository} />);
+  expect(await screen.findByText("A4 Paper")).toBeInTheDocument();
+  expect(screen.getByText("ST-A4")).toBeInTheDocument();
+});
+
+test("saves a draft, then submits it with a reference", async () => {
+  await fill("3", "Monthly top-up");
+
+  fireEvent.click(screen.getByRole("button", { name: /save draft/i }));
+  expect(await screen.findByText(/draft saved/i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /submit request/i }));
+  expect(await screen.findByText(/ST-REQ-2026-\d{5}/)).toBeInTheDocument();
+});
+
+test("refuses submission without a justification", async () => {
+  await fill("2");
+
+  fireEvent.click(screen.getByRole("button", { name: /submit request/i }));
+  expect(await screen.findByText("Justification is required.")).toBeInTheDocument();
+});
+
+test("refuses a quantity below one", async () => {
+  await fill("0", "Top-up");
+
+  fireEvent.click(screen.getByRole("button", { name: /save draft/i }));
+  expect(
+    await screen.findByText(/whole number of 1 or more/i),
+  ).toBeInTheDocument();
+});
+
+test("asks an actor without the requester role to switch", async () => {
+  resetLocation("/requests/new?role=branch&office=branch-south-1");
+  window.localStorage.setItem(
+    "stationery.demoActor.v1",
+    "br_receiver-branch-south-1-1",
+  );
+
+  render(<NewRequestPage repository={repository} />);
+  expect(
+    await screen.findByText(/only a branch requester can raise a request/i),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /submit request/i })).toBeNull();
+});
