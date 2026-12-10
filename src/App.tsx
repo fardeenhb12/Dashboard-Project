@@ -1,7 +1,6 @@
 import { AppHeader } from "./components/AppHeader";
 import { DemoNavigation } from "./components/DemoNavigation";
 import { Link } from "./app/Link";
-import { isListRoute } from "./app/listRoutes";
 import { useLocation } from "./app/location";
 import type { DashboardRepository } from "./domain/dashboard";
 import type { InventoryRepository } from "./domain/inventory";
@@ -10,11 +9,13 @@ import { ApprovalDetailPage } from "./routes/ApprovalDetailPage";
 import { ApprovalQueuePage } from "./routes/ApprovalQueuePage";
 import { DashboardPage } from "./routes/DashboardPage";
 import { InventoryPage } from "./routes/InventoryPage";
-import { ListPage } from "./routes/ListPage";
+import { LedgerListPage } from "./routes/LedgerListPage";
 import { NewRequestPage } from "./routes/NewRequestPage";
+import { RequestsListPage } from "./routes/RequestsListPage";
 import { NotificationsPage } from "./routes/NotificationsPage";
 import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
 import { ReceiptPage } from "./routes/ReceiptPage";
+import { TransfersListPage } from "./routes/TransfersListPage";
 
 export interface AppProps {
   repository?: DashboardRepository;
@@ -64,8 +65,12 @@ export default function App({
         now={now}
       />
     );
-  } else if (isListRoute(pathname)) {
-    page = <ListPage route={pathname} />;
+  } else if (pathname === "/requests") {
+    page = <RequestsListPage />;
+  } else if (pathname === "/transfers") {
+    page = <TransfersListPage />;
+  } else if (pathname === "/ledger") {
+    page = <LedgerListPage />;
   } else
     page = (
       <main className="page-shell">
