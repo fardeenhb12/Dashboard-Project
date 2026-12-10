@@ -80,6 +80,7 @@ export function ApprovalDetailPage({
     ),
   );
   const [comment, setComment] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -126,6 +127,7 @@ export function ApprovalDetailPage({
   const mayDecide = canPerform(actor.role, "decide");
   const mayReserve = canPerform(actor.role, "reserveOrReleaseStock");
   const mayDispatch = canPerform(actor.role, "prepareOrConfirmDispatch");
+  const mayCancel = canPerform(actor.role, "cancelBeforeDispatch");
 
   function lineInputs() {
     return request!.lines.map((line) => ({
@@ -181,6 +183,18 @@ export function ApprovalDetailPage({
     sync(result.data);
     setError(null);
     setMessage(`Reserved what was available: ${result.data.status}.`);
+  }
+
+  function cancelRequest() {
+    const result = store.cancel(actor, request!.id, cancelReason, request!.version);
+    if (!result.ok) {
+      setError(messageForError(result.code));
+      setMessage(null);
+      return;
+    }
+    sync(result.data);
+    setError(null);
+    setMessage(`Request cancelled: ${result.data.status}.`);
   }
 
   function prepareDispatch() {
@@ -380,6 +394,31 @@ export function ApprovalDetailPage({
             </button>
           </div>
         )}
+
+        {mayCancel &&
+          [
+            "Submitted",
+            "Under Review",
+            "Approved",
+            "Partially Approved",
+            "Awaiting Stock",
+            "Ready for Dispatch",
+          ].includes(request.status) && (
+            <div className="filter-field">
+              <label htmlFor="cancel-reason">Cancellation reason</label>
+              <input
+                id="cancel-reason"
+                type="text"
+                value={cancelReason}
+                onChange={(event) => setCancelReason(event.target.value)}
+              />
+              <div className="button-row">
+                <button type="button" className="btn" onClick={cancelRequest}>
+                  Cancel request
+                </button>
+              </div>
+            </div>
+          )}
 
         {error !== null && <p className="empty-state">{error}</p>}
         {message !== null && <p className="empty-state">{message}</p>}
