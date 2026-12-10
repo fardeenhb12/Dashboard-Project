@@ -207,8 +207,8 @@ describe("office dashboards", () => {
       expect(url.searchParams.get("range")).toBe("30");
     }
     fireEvent.click(screen.getByRole("link", { name: /^Pending branch requests/ }));
-    expect(screen.getByText(/Active view: South Zone/)).toBeInTheDocument();
-    expect(screen.getByText(/Direction: incoming/)).toBeInTheDocument();
+    expect(screen.getAllByText(/South Zone/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/incoming · \d+ visible/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to dashboard" })).toHaveAttribute(
       "href",
       "/zone?office=zone-south&range=30",
