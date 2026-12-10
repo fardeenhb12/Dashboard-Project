@@ -1,0 +1,10 @@
+# Generated graph output
+graphify-out/
+
+# Vendored agent tooling (graphify's own skill copies live here)
+.opencode/
+.agents/
+.agent/
+
+# Machine metadata
+skills-lock.json
