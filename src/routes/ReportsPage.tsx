@@ -12,7 +12,7 @@ import {
   type ReportView,
 } from "../app/reportView";
 import { Link as AppLink } from "../app/Link";
-import { createDashboardFixture } from "../data/dashboardFixture";
+import { createCatalogStore } from "../data/catalogStore";
 import { OFFICES, officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
 import { isVisible, officeLevelForRole } from "../domain/access";
@@ -85,10 +85,10 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
   const scopedOffice = view.officeId || (unrestricted ? "" : actor.officeId);
 
   const snapshot = store.getSnapshot();
-  const items: ReportItem[] = createDashboardFixture(now()).items.map((item) => ({
+  const items: ReportItem[] = createCatalogStore({ now }).list().map((item) => ({
     id: item.id,
     name: item.name,
-    category: (item.category ?? "Other") as ItemCategory,
+    category: item.category,
     reorderLevel: item.reorderLevel,
   }));
 

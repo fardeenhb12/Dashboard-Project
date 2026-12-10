@@ -6,6 +6,7 @@ import { contextFromLocation } from "../app/officeView";
 import { OFFICES, officeName } from "../data/offices";
 import { createMockInventoryRepository } from "../data/inventoryRepository";
 import { createRequestStore } from "../data/requestStore";
+import { inactiveItemIds, itemLabel } from "../data/itemCatalog";
 import type { InventoryRepository, InventoryRow } from "../domain/inventory";
 import { canPerform } from "../domain/access";
 import type { CommandError, RequestKind } from "../domain/request";
@@ -89,7 +90,9 @@ export function NewRequestPage({
       .getInventory({ scope: { kind: "admin" }, search: "", lowStockOnly: false })
       .then(
         (snapshot) => {
-          if (!cancelled) setRows(snapshot.rows);
+          if (cancelled) return;
+          const hidden = inactiveItemIds();
+          setRows(snapshot.rows.filter((row) => !hidden.has(row.id)));
         },
         () => {
           if (!cancelled) setLoadError("The catalog could not be loaded.");
@@ -212,14 +215,14 @@ export function NewRequestPage({
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <td>{row.sku}</td>
-                      <td>{row.name}</td>
+                      <td>{itemLabel(row.id)}</td>
                       <td>{row.unit}</td>
                       <td className="num">
                         <input
                           type="number"
                           min={1}
                           step={1}
-                          aria-label={`Quantity for ${row.name}`}
+                          aria-label={`Quantity for ${itemLabel(row.id)}`}
                           value={quantities[row.id] ?? ""}
                           onChange={(event) =>
                             setQuantities((current) => ({

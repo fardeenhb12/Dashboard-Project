@@ -2,6 +2,7 @@
 // for the session; the server-side story is out of scope (request-workflow §2).
 
 import { actorById, defaultActorId } from "../data/actors";
+import { createCatalogStore } from "../data/catalogStore";
 import { createRequestStore } from "../data/requestStore";
 import type { Actor } from "../domain/access";
 
@@ -38,4 +39,5 @@ export function setCurrentActorId(id: string): void {
 export function resetDemoData(): void {
   storage()?.removeItem(DEMO_ACTOR_STORAGE_KEY);
   createRequestStore().reset();
+  createCatalogStore().reset();
 }
