@@ -5,6 +5,7 @@ import { useLocation } from "../app/location";
 import { contextFromLocation } from "../app/officeView";
 import { OFFICES, officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
+import { StatusPill } from "../components/StatusPill";
 import { canPerform } from "../domain/access";
 import type { StockRequest } from "../domain/request";
 
@@ -82,9 +83,9 @@ export function ApprovalQueuePage() {
                     <td>{request.reference}</td>
                     <td>{officeName(request.fromOfficeId)}</td>
                     <td>{request.submittedAt?.slice(0, 10)}</td>
-                    <td>{request.status}</td>
+                    <td><StatusPill status={request.status} /></td>
                     <td>
-                      <Link className="btn" to={`/approvals/${request.id}`}>
+                      <Link className="btn btn-primary" to={`/approvals/${request.id}`}>
                         Review
                       </Link>
                     </td>

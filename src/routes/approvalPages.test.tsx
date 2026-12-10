@@ -22,10 +22,10 @@ test("a partial decision with a reason derives Partially Approved", () => {
   resetLocation("/approvals/req-review?role=zone&office=zone-south");
   render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);
 
-  fireEvent.change(screen.getByLabelText("Approve item-paper"), {
+  fireEvent.change(screen.getByLabelText("Approve A4 Paper"), {
     target: { value: "5" },
   });
-  fireEvent.change(screen.getByLabelText("Reason for item-paper"), {
+  fireEvent.change(screen.getByLabelText("Reason for A4 Paper"), {
     target: { value: "Budget allows five" },
   });
   fireEvent.click(screen.getByRole("button", { name: /record decision/i }));
@@ -38,7 +38,7 @@ test("a reduction without a reason is refused", () => {
   resetLocation("/approvals/req-review?role=zone&office=zone-south");
   render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);
 
-  fireEvent.change(screen.getByLabelText("Approve item-paper"), {
+  fireEvent.change(screen.getByLabelText("Approve A4 Paper"), {
     target: { value: "3" },
   });
   fireEvent.click(screen.getByRole("button", { name: /record decision/i }));

@@ -249,7 +249,7 @@ export function NewRequestPage({
             <button type="button" className="btn" onClick={save}>
               Save draft
             </button>
-            <button type="button" className="btn" onClick={submit}>
+            <button type="button" className="btn btn-primary" onClick={submit}>
               Submit request
             </button>
             <button

@@ -35,7 +35,7 @@ export function DemoNavigation() {
   }
 
   return (
-    <nav className="page-shell demo-navigation" aria-label="Demo navigation">
+    <nav className="page-shell demo-bar" aria-label="Demo navigation">
       <div className="filter-field">
         <label htmlFor="demo-view">Demo view</label>
         <select

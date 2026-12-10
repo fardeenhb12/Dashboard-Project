@@ -17,13 +17,13 @@ beforeEach(() => {
 test("records a partial receipt and disposes of the shortage", () => {
   render(<ReceiptPage requestId="req-dispatched" now={() => NOW} />);
 
-  fireEvent.change(screen.getByLabelText("Received item-tape"), {
+  fireEvent.change(screen.getByLabelText("Received Tape"), {
     target: { value: "3" },
   });
   fireEvent.click(screen.getByRole("button", { name: /confirm receipt/i }));
   expect(screen.getByText(/Receipt recorded: Partially Received/)).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText("Disposition reason for item-tape"), {
+  fireEvent.change(screen.getByLabelText("Disposition reason for Tape"), {
     target: { value: "Short shipment accepted" },
   });
   fireEvent.click(screen.getByRole("button", { name: /accept shortage/i }));
@@ -33,7 +33,7 @@ test("records a partial receipt and disposes of the shortage", () => {
 test("refuses receipt above the dispatched quantity", () => {
   render(<ReceiptPage requestId="req-dispatched" now={() => NOW} />);
 
-  fireEvent.change(screen.getByLabelText("Received item-tape"), {
+  fireEvent.change(screen.getByLabelText("Received Tape"), {
     target: { value: "9" },
   });
   fireEvent.click(screen.getByRole("button", { name: /confirm receipt/i }));

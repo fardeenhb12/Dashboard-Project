@@ -1,0 +1,45 @@
+import { Link } from "../app/Link";
+import { useLocation } from "../app/location";
+
+const NAV = [
+  { href: "/", label: "Dashboard" },
+  { href: "/inventory", label: "Inventory" },
+  { href: "/requests", label: "Requests" },
+  { href: "/transfers", label: "Transfers" },
+  { href: "/ledger", label: "Ledger" },
+];
+
+export function AppHeader() {
+  const { pathname } = useLocation();
+  const current =
+    pathname.startsWith("/approvals") || pathname.startsWith("/receipts")
+      ? "/requests"
+      : pathname === "/requests" || pathname.startsWith("/requests/")
+        ? "/requests"
+        : pathname;
+
+  return (
+    <header className="app-header">
+      <div className="page-shell app-header-inner">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          <span>
+            <strong>Stationery Ops</strong>
+            <span className="brand-sub">Central inventory &amp; requests</span>
+          </span>
+        </div>
+        <nav className="app-nav" aria-label="Sections">
+          {NAV.map((item) => (
+            <Link
+              key={item.href}
+              to={item.href}
+              aria-current={current === item.href ? "page" : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}

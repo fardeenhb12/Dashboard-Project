@@ -1,3 +1,4 @@
+import { AppHeader } from "./components/AppHeader";
 import { DemoNavigation } from "./components/DemoNavigation";
 import { Link } from "./app/Link";
 import { isListRoute } from "./app/listRoutes";
@@ -75,6 +76,7 @@ export default function App({
     );
   return (
     <>
+      <AppHeader />
       <DemoNavigation />
       {page}
     </>
