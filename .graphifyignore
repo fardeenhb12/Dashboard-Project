@@ -8,3 +8,9 @@ graphify-out/
 
 # Machine metadata
 skills-lock.json
+
+# Dependency manifest: its nodes are package names, not architecture
+package.json
+
+# CI/issue-form YAML: schema fields swamp the graph
+.github/
