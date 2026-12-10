@@ -677,3 +677,47 @@ a {
     padding: 0.75rem 1.5rem;
   }
 }
+
+.report-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.report-tabs a {
+  padding: 0.4rem 0.65rem;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.report-tabs a[aria-current="page"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.report-filters {
+  margin-bottom: 1rem;
+}
+
+@media print {
+  .app-header,
+  .demo-bar,
+  .button-row,
+  .report-tabs,
+  .report-filters {
+    display: none;
+  }
+
+  .page-shell {
+    padding: 0;
+  }
+
+  .panel {
+    border: 0;
+    box-shadow: none;
+  }
+}

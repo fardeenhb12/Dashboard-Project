@@ -5,6 +5,7 @@ const NAV = [
   { href: "/", label: "Dashboard" },
   { href: "/inventory", label: "Inventory" },
   { href: "/requests", label: "Requests" },
+  { href: "/reports", label: "Reports" },
   { href: "/transfers", label: "Transfers" },
   { href: "/ledger", label: "Ledger" },
 ];
@@ -12,7 +13,9 @@ const NAV = [
 export function AppHeader() {
   const { pathname } = useLocation();
   const current =
-    pathname.startsWith("/approvals") || pathname.startsWith("/receipts")
+    pathname.startsWith("/reports")
+      ? "/reports"
+      : pathname.startsWith("/approvals") || pathname.startsWith("/receipts")
       ? "/requests"
       : pathname === "/requests" || pathname.startsWith("/requests/")
         ? "/requests"
