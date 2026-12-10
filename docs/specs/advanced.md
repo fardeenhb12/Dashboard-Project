@@ -27,17 +27,17 @@ One settings surface, persisted like the demo actor, with the spec default until
 | Toggle | Default | M4 behaviour when on |
 |---|---|---|
 | Q-01 `branchStockTracking` | off | Branch receipt posts a branch balance and ledger row (already modelled) |
-| Q-02 `managerApprovalRequired` | off | Decision becomes a proposal until an Approver countersigns |
-| Q-03 allocation quota | unset | Per-item monthly quota shown in the form and enforced on submit |
-| Q-04 `procurementModule` | off | Approved replenishment can become a purchase record |
-| Q-05 `employeeConsumption` | off | Issue-to-person step after receipt |
-| Q-06 `emergencyRequests` | off | Urgency flag with expedited approval rule |
+| Q-02 `managerApprovalRequired` | off — **answered: stays off** | Not built; managers decide directly |
+| Q-03 allocation quota | unset — **answered: per-request** | Not built; no quota |
+| Q-04 `procurementModule` | off — **answered: record purchases only** | Purchase record with item, quantity, date, reference; no suppliers |
+| Q-05 `employeeConsumption` | off — **answered: item-level only** | Not built |
+| Q-06 `emergencyRequests` | off — **answered: stays off** | Not built |
 | Q-07 `stockCounts` | off | Count sessions feeding discrepancy resolution |
 | Q-08 `packConversions` | off | Pack/box quantities converted to units |
 
-Each "on" behaviour changes an existing spec and needs its own ticket and spec patch. Q-02, Q-03,
-Q-04, Q-05, Q-06 are **blocked on answers**; Q-01 is already implemented end to end and only needs
-the toggle surfaced; Q-07 and Q-08 are new flows.
+Q-01 is already implemented end to end and only needs the toggle surfaced. Q-04 ships as purchase
+records. Q-07 and Q-08 remain unbuilt and unanswered. Q-02, Q-03, Q-05, Q-06 are answered "off" and
+are not built.
 
 ## Other advanced items
 
@@ -45,8 +45,7 @@ the toggle surfaced; Q-07 and Q-08 are new flows.
   integration. Depends on the Q-04 answer.
 - **Demand forecasting** (BRD Phase 4): simple moving average over completed requests per item, no
   ML, shown as a reference line on consumption charts. Depends on M3 consumption data.
-- **Multi-dispatch** (OD-8): split shipments per request. Explicitly deferred in
-  `request-workflow.md`; needs a batch model and per-batch receipt. Do not start without a decision.
+- **Multi-dispatch** (OD-8): answered **no** on 2026-12-10 — one dispatch per request stays.
 - **Email notifications**: an adapter interface behind the existing notices, disabled by default,
   mock transport only. No provider integration in the demo.
 - **Role administration**: extend the actor directory editor so Sys Admin can add a person and
@@ -63,27 +62,28 @@ the toggle surfaced; Q-07 and Q-08 are new flows.
 | Order | Ticket | Depends on |
 |---|---|---|
 | 1 | `feat: item management with category and stock policy fields` | — |
-| 2 | `feat: office and actor directory screens` | — |
+| 2 | `feat: read-only office and actor directory screens` | — |
 | 3 | `feat: stock adjustment with reason and before/after audit` | 1 |
 | 4 | `feat: settings surface for policy toggles` | — |
 | 5 | `feat: branch stock tracking toggle end to end` | 4 |
-| 6 | `feat: allocation quota (Q-03)` | 4, answer |
-| 7 | `feat: manager countersignature (Q-02)` | 4, answer |
-| 8 | `feat: emergency request lane (Q-06)` | 4, answer |
-| 9 | `feat: procurement records (Q-04)` | 4, answer |
-| 10 | `feat: employee consumption issue (Q-05)` | 4, answer |
-| 11 | `feat: stock count sessions (Q-07)` | 3 |
-| 12 | `feat: pack conversions (Q-08)` | 1 |
-| 13 | `feat: email notification adapter (mock)` | — |
-| 14 | `feat: consumption forecast line` | M3 consumption report |
+| 6 | `feat: purchase records for central stock (Q-04)` | 4 |
+| 7 | `feat: stock count sessions (Q-07)` | 3 |
+| 8 | `feat: pack conversions (Q-08)` | 1 |
+| 9 | `feat: email notification adapter (mock)` | — |
+| 10 | `feat: consumption forecast line` | M3 consumption report |
 
-## Decisions needed before tickets are cut
+## Decisions taken (2026-12-10)
 
-1. Q-02, Q-03, Q-04, Q-05, Q-06 answers (see `docs/product/open-questions.md`).
-2. Does item management belong to Admin only, or can a zone add items?
-3. Stock adjustments: Admin-only, or zone inventory managers for their own office?
-4. Directory editing: in scope for the demo, or read-only?
-5. Multi-dispatch (OD-8) — still no? If yes, it needs its own spec first.
+1. Q-02 off — inventory managers decide directly.
+2. Q-03 — per-request, no quota.
+3. Q-04 — purchase records only, no suppliers.
+4. Q-05 — item-level tracking only.
+5. Q-06 — no emergency lane.
+6. **Items** — only Admin (Inventory Manager) creates, edits, and deactivates items.
+7. **Adjustments** — Admin Inventory Manager for central stock, Zone Inventory Manager for their own
+   zone; mandatory reason and before/after ledger values.
+8. **Directory** — read-only; no editing in the demo.
+9. **OD-8** — one dispatch per request; split shipments stay out.
 
 ## Acceptance
 
