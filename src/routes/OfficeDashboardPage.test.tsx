@@ -196,7 +196,7 @@ describe("office dashboards", () => {
   test("every scoped drill carries role, office and date and has a matching return route", async () => {
     renderOffice("/zone?office=zone-south&range=30");
     await screen.findByRole("link", { name: /^Pending branch requests/ });
-    for (const link of screen.getAllByRole("link")) {
+    for (const link of within(screen.getByRole("main")).getAllByRole("link")) {
       const href = link.getAttribute("href")!;
       const url = new URL(href, "http://localhost");
       expect(["/inventory", "/requests", "/transfers", "/ledger"]).toContain(

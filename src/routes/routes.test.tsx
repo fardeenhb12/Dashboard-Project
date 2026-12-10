@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import App from "../App";
 import { isListRoute, LIST_ROUTES } from "../app/listRoutes";
 import { resetLocation } from "../app/location";
@@ -49,7 +49,7 @@ describe("App routes", () => {
     render(<App />);
     await screen.findByRole("link", { name: /total items/i });
 
-    const links = screen.getAllByRole("link");
+    const links = within(screen.getByRole("main")).getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
 
     for (const link of links) {

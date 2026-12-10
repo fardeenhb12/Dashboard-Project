@@ -6,6 +6,7 @@ import { useLocation } from "../app/location";
 import { contextFromLocation } from "../app/officeView";
 import { OFFICES, officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
+import { itemLabel } from "../data/itemCatalog";
 import { canPerform } from "../domain/access";
 import type { StockRequest } from "../domain/request";
 
@@ -159,14 +160,14 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
             <tbody>
               {request.lines.map((line) => (
                 <tr key={line.id}>
-                  <td>{line.itemId}</td>
+                  <td>{itemLabel(line.itemId)}</td>
                   <td className="num">{line.dispatchedQuantity}</td>
                   <td className="num">
                     <input
                       type="number"
                       min={line.receivedQuantity}
                       max={line.dispatchedQuantity}
-                      aria-label={`Received ${line.itemId}`}
+                      aria-label={`Received ${itemLabel(line.itemId)}`}
                       value={received[line.id] ?? ""}
                       disabled={!canReceive || finalized}
                       onChange={(event) =>
@@ -181,7 +182,7 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
                     <input
                       type="number"
                       min={line.damagedQuantity}
-                      aria-label={`Damaged ${line.itemId}`}
+                      aria-label={`Damaged ${itemLabel(line.itemId)}`}
                       value={damaged[line.id] ?? ""}
                       disabled={!canReceive || finalized}
                       onChange={(event) =>
@@ -196,7 +197,7 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
                   <td>
                     <input
                       type="text"
-                      aria-label={`Disposition reason for ${line.itemId}`}
+                      aria-label={`Disposition reason for ${itemLabel(line.itemId)}`}
                       value={reasons[line.id] ?? ""}
                       disabled={!canReceive || finalized}
                       onChange={(event) =>
@@ -233,7 +234,7 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
 
         {canReceive && !finalized && (
           <div className="button-row">
-            <button type="button" className="btn" onClick={confirm}>
+            <button type="button" className="btn btn-primary" onClick={confirm}>
               Confirm receipt
             </button>
           </div>

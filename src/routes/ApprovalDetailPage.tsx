@@ -6,6 +6,8 @@ import { useLocation } from "../app/location";
 import { contextFromLocation } from "../app/officeView";
 import { officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
+import { StatusPill } from "../components/StatusPill";
+import { itemLabel } from "../data/itemCatalog";
 import { canPerform } from "../domain/access";
 import type { CommandError, StockRequest } from "../domain/request";
 
@@ -255,7 +257,7 @@ export function ApprovalDetailPage({
           <h1>{request.reference || "Draft request"}</h1>
           <p>
             {officeName(request.fromOfficeId)} → {officeName(request.toOfficeId)} ·{" "}
-            {request.status} · synthetic data
+            <StatusPill status={request.status} /> · synthetic data
           </p>
         </div>
         <Link className="btn" to="/approvals">
@@ -292,7 +294,7 @@ export function ApprovalDetailPage({
                 const balance = balances.find((row) => row.itemId === line.itemId);
                 return (
                   <tr key={line.id}>
-                    <td>{line.itemId}</td>
+                    <td>{itemLabel(line.itemId)}</td>
                     <td className="num">{line.requestedQuantity}</td>
                     <td className="num">{balance?.available ?? 0}</td>
                     <td className="num">{line.reservedQuantity}</td>
@@ -302,7 +304,7 @@ export function ApprovalDetailPage({
                         min={0}
                         max={line.requestedQuantity}
                         step={1}
-                        aria-label={`Approve ${line.itemId}`}
+                        aria-label={`Approve ${itemLabel(line.itemId)}`}
                         value={approved[line.id] ?? ""}
                         onChange={(event) =>
                           setApproved((current) => ({
@@ -316,7 +318,7 @@ export function ApprovalDetailPage({
                     <td>
                       <input
                         type="text"
-                        aria-label={`Reason for ${line.itemId}`}
+                        aria-label={`Reason for ${itemLabel(line.itemId)}`}
                         value={reasons[line.id] ?? ""}
                         onChange={(event) =>
                           setReasons((current) => ({
@@ -352,7 +354,7 @@ export function ApprovalDetailPage({
                 Start review
               </button>
             )}
-            <button type="button" className="btn" onClick={record}>
+            <button type="button" className="btn btn-primary" onClick={record}>
               Record decision
             </button>
           </div>
@@ -360,14 +362,14 @@ export function ApprovalDetailPage({
         {mayDispatch &&
           (request.status === "Approved" || request.status === "Partially Approved") && (
             <div className="button-row">
-              <button type="button" className="btn" onClick={prepareDispatch}>
+              <button type="button" className="btn btn-primary" onClick={prepareDispatch}>
                 Prepare dispatch
               </button>
             </div>
           )}
         {mayDispatch && request.status === "Ready for Dispatch" && (
           <div className="button-row">
-            <button type="button" className="btn" onClick={confirmDispatch}>
+            <button type="button" className="btn btn-primary" onClick={confirmDispatch}>
               Confirm dispatch
             </button>
             <button type="button" className="btn" onClick={cancelPreparation}>
