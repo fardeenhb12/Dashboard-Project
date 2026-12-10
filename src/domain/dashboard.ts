@@ -1,4 +1,6 @@
 // Contracts for the Admin dashboard, from docs/specs/admin-dashboard.md §9.
+
+import type { ItemCategory } from "./item";
 // The mock repository returns these shapes; screens never import fixtures.
 
 export type IndicatorId =
@@ -47,6 +49,7 @@ export interface ItemRow {
   id: string;
   sku: string;
   name: string;
+  category?: ItemCategory;
   available: number;
   reorderLevel: number;
   unit: string;

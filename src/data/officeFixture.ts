@@ -1,4 +1,4 @@
-import type { OfficeFixture, OfficeRequestStatus } from "../domain/officeDashboard";
+import type { OfficeFixture, OfficeItem, OfficeRequestStatus } from "../domain/officeDashboard";
 import { OFFICES } from "./offices";
 import { DAY_MS } from "./time";
 
@@ -21,12 +21,13 @@ const STATUSES: OfficeRequestStatus[] = [
 export function createOfficeFixture(now: Date): OfficeFixture {
   const at = (daysAgo: number) =>
     new Date(now.getTime() - daysAgo * DAY_MS).toISOString();
-  const items = OFFICES.flatMap((office, index) => [
+  const items = OFFICES.flatMap((office, index): OfficeItem[] => [
     {
       id: `${office.id}-paper`,
       officeId: office.id,
       sku: "PAPER-A4",
       name: "A4 paper",
+      category: "Paper and notebooks",
       available: 20 + index * 10,
       reorderLevel: 10,
       unit: "reams",
@@ -36,6 +37,7 @@ export function createOfficeFixture(now: Date): OfficeFixture {
       officeId: office.id,
       sku: "PEN-BLUE",
       name: "Blue pens",
+      category: "Pens and pencils",
       available: index,
       reorderLevel: 8,
       unit: "boxes",
@@ -45,6 +47,7 @@ export function createOfficeFixture(now: Date): OfficeFixture {
       officeId: office.id,
       sku: "TONER",
       name: "Printer toner",
+      category: "Printing supplies",
       available: index % 2,
       reorderLevel: 2,
       unit: "cartridges",
