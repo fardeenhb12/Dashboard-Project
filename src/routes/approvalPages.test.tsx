@@ -48,6 +48,18 @@ test("a reduction without a reason is refused", () => {
   ).toBeInTheDocument();
 });
 
+test("the fulfilling manager confirms a prepared dispatch", () => {
+  resetLocation("/approvals/req-ready?role=zone&office=zone-north");
+  window.localStorage.setItem(
+    "stationery.demoActor.v1",
+    "zone_inv_manager-zone-north-1",
+  );
+  render(<ApprovalDetailPage requestId="req-ready" now={() => NOW} />);
+
+  fireEvent.click(screen.getByRole("button", { name: /confirm dispatch/i }));
+  expect(screen.getByText(/Dispatch confirmed: Dispatched/)).toBeInTheDocument();
+});
+
 test("the queue and detail hide a request from another zone", () => {
   resetLocation("/approvals/req-review?role=zone&office=zone-north");
   render(<ApprovalDetailPage requestId="req-review" now={() => NOW} />);
