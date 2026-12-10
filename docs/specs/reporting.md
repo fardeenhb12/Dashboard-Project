@@ -89,13 +89,13 @@ Compute from stored timestamps, show on the reports landing page:
 | 5 | `feat: request, distribution, and consumption reports` | Reports |
 | 6 | `feat: adjustment and audit reports` | Reports, Audit |
 
-## Decisions needed before tickets are cut
+## Decisions taken (2026-12-10)
 
-1. Target timeframe per office for "fulfilled on time" — needed or drop that KPI?
-2. Overdue threshold: days since submission per status, or days since dispatch?
-3. Category list: reuse the BRD examples (paper, pens, printing, files, desk, consumables, other)
-   or keep free text?
-4. Is print-to-PDF enough, or do you want a real XLSX export (adds a dependency)?
+1. **On time** = submitted → dispatched in 7 days or less.
+2. **Overdue** = not dispatched 7 days after submission (one rule, same target).
+3. **Category** = the BRD's seven-value fixed list: Paper and notebooks, Pens and pencils, Printing
+   supplies, Files and folders, Desk accessories, Office consumables, Other.
+4. **Exports** = CSV download plus the browser print dialog; no XLSX or PDF library.
 
 ## Acceptance
 
