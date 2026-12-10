@@ -359,6 +359,13 @@ export function ApprovalDetailPage({
             </button>
           </div>
         )}
+        {["Dispatched", "Partially Received", "Received"].includes(request.status) && (
+          <p>
+            <Link className="btn" to={`/receipts/${request.id}`}>
+              Open receipt
+            </Link>
+          </p>
+        )}
         {mayReserve && request.status === "Awaiting Stock" && (
           <div className="button-row">
             <button type="button" className="btn" onClick={reserveAvailable}>
