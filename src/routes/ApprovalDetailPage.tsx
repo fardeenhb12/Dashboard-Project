@@ -124,6 +124,7 @@ export function ApprovalDetailPage({
   const deciding = request.status === "Submitted" || request.status === "Under Review";
   const amending = AMENDABLE.includes(request.status);
   const mayDecide = canPerform(actor.role, "decide");
+  const mayReserve = canPerform(actor.role, "reserveOrReleaseStock");
 
   function lineInputs() {
     return request!.lines.map((line) => ({
@@ -167,6 +168,18 @@ export function ApprovalDetailPage({
     sync(result.data);
     setError(null);
     setMessage(`Request amended: ${result.data.status}.`);
+  }
+
+  function reserveAvailable() {
+    const result = store.reserveAvailable(actor, request!.id, request!.version);
+    if (!result.ok) {
+      setError(messageForError(result.code));
+      setMessage(null);
+      return;
+    }
+    sync(result.data);
+    setError(null);
+    setMessage(`Reserved what was available: ${result.data.status}.`);
   }
 
   function startReview() {
@@ -288,6 +301,13 @@ export function ApprovalDetailPage({
             )}
             <button type="button" className="btn" onClick={record}>
               Record decision
+            </button>
+          </div>
+        )}
+        {mayReserve && request.status === "Awaiting Stock" && (
+          <div className="button-row">
+            <button type="button" className="btn" onClick={reserveAvailable}>
+              Reserve available
             </button>
           </div>
         )}
