@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { currentActor } from "../app/demoSession";
 import { Link } from "../app/Link";
+import { RequestTimeline } from "../components/RequestTimeline";
 import { useLocation } from "../app/location";
 import { contextFromLocation } from "../app/officeView";
 import { OFFICES, officeName } from "../data/offices";
@@ -240,6 +241,11 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
 
         {error !== null && <p className="empty-state">{error}</p>}
         {message !== null && <p className="empty-state">{message}</p>}
+      </section>
+
+      <section className="panel">
+        <h2>Timeline</h2>
+        <RequestTimeline request={request} />
       </section>
     </main>
   );
