@@ -13,8 +13,10 @@ import {
   type CommandResult,
   type DecisionLineInput,
   type DraftLineInput,
+  type ReceiptLineInput,
   type OfficeStockBalance,
   type RequestEvent,
+  type RequestEventChange,
   type RequestFacts,
   type RequestKind,
   type RequestStoreSnapshot,
@@ -47,6 +49,26 @@ export interface CreateDraftInput {
 export interface UpdateDraftInput {
   lines: DraftLineInput[];
   justification: string;
+}
+
+export interface ReceiptCommandInput {
+  operationId: string;
+  lines: ReceiptLineInput[];
+  /** Q-01 for the receiving office when it is a branch. */
+  branchStockTracking?: boolean;
+}
+
+export interface DiscrepancyCommandInput {
+  operationId: string;
+  lineId: string;
+  reason: string;
+  resolution:
+    | { type: "acceptShortage" }
+    | {
+        type: "stockAdjustment";
+        adjustment?: { availableDelta: number; damagedDelta: number };
+      };
+  branchStockTracking?: boolean;
 }
 
 export interface RequestStore {
@@ -100,6 +122,17 @@ export interface RequestStore {
     actor: Actor,
     id: string,
     expectedVersion?: number,
+  ): CommandResult<StockRequest>;
+  confirmReceipt(
+    actor: Actor,
+    id: string,
+    input: ReceiptCommandInput,
+    expectedVersion?: number,
+  ): CommandResult<StockRequest>;
+  resolveDiscrepancy(
+    actor: Actor,
+    id: string,
+    input: DiscrepancyCommandInput,
   ): CommandResult<StockRequest>;
   decide(
     actor: Actor,
@@ -162,6 +195,49 @@ function createActionFor(kind: RequestKind): RequestAction {
   return kind === "branch" ? "createBranchRequest" : "createReplenishmentRequest";
 }
 
+function shortageOpen(line: StockRequest["lines"][number]): boolean {
+  return (
+    line.dispatchedQuantity - line.receivedQuantity - line.acceptedShortageQuantity > 0
+  );
+}
+
+function damageDisposed(request: Pick<StockRequest, "events">, lineId: string): boolean {
+  return request.events.some(
+    (event) =>
+      event.action === "discrepancy_resolved" &&
+      event.disposition === "stockAdjustment" &&
+      event.changes.some(
+        (change) =>
+          change.lineId === lineId && change.field === "damagedQuantity",
+      ),
+  );
+}
+
+function openDiscrepancies(request: Pick<StockRequest, "lines" | "events">): number {
+  return request.lines.filter(
+    (line) =>
+      shortageOpen(line) ||
+      (line.damagedQuantity > 0 && !damageDisposed(request, line.id)),
+  ).length;
+}
+
+function isFullyAccounted(request: Pick<StockRequest, "lines">, open: number): boolean {
+  return (
+    open === 0 &&
+    request.lines.every(
+      (line) =>
+        line.receivedQuantity + line.acceptedShortageQuantity ===
+        line.dispatchedQuantity,
+    )
+  );
+}
+
+/** Zones and Admin always track; a branch posts only with Q-01 on. */
+function receivingTracks(officeId: string, branchFlag: boolean): boolean {
+  const office = OFFICES.find((candidate) => candidate.id === officeId);
+  return office?.role === "branch" ? branchFlag : true;
+}
+
 function requestEvent(
   action: RequestEvent["action"],
   actor: Actor,
@@ -209,7 +285,8 @@ function isSnapshotShape(value: unknown): value is RequestStoreSnapshot {
     Array.isArray(candidate.requests) &&
     Array.isArray(candidate.balances) &&
     typeof candidate.nextReferenceSeq === "number" &&
-    (candidate.ledger === undefined || Array.isArray(candidate.ledger))
+    (candidate.ledger === undefined || Array.isArray(candidate.ledger)) &&
+    (candidate.operations === undefined || Array.isArray(candidate.operations))
   );
 }
 
@@ -227,6 +304,7 @@ function loadOrSeed(
           const snapshot: RequestStoreSnapshot = {
             ...parsed,
             ledger: parsed.ledger ?? [],
+            operations: parsed.operations ?? [],
           };
           assertStoreInvariants(snapshot.requests, snapshot.balances);
           return snapshot;
@@ -1033,6 +1111,329 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...state,
         balances,
         ledger,
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    confirmReceipt(actor, id, input, expectedVersion) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "confirmReceipt", match);
+      if (!guard.ok) return guard;
+
+      const fingerprint = JSON.stringify({
+        lines: [...input.lines]
+          .map((line) => ({
+            lineId: line.lineId,
+            receivedQuantity: line.receivedQuantity,
+            damagedQuantity: line.damagedQuantity,
+          }))
+          .sort((left, right) => left.lineId.localeCompare(right.lineId)),
+        branchStockTracking: input.branchStockTracking === true,
+      });
+      const prior = state.operations.find(
+        (operation) => operation.operationId === input.operationId,
+      );
+      if (prior) {
+        return prior.requestId === id && prior.fingerprint === fingerprint
+          ? { ok: true, data: structuredClone(match) }
+          : { ok: false, code: "invalid_status" };
+      }
+      if (expectedVersion !== undefined && expectedVersion !== match.version) {
+        return { ok: false, code: "stale_version" };
+      }
+      if (match.receiptFinalizedAt !== null) {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (match.status !== "Dispatched" && match.status !== "Partially Received") {
+        return { ok: false, code: "invalid_status" };
+      }
+
+      const inputs = new Map(input.lines.map((line) => [line.lineId, line]));
+      if (inputs.size !== match.lines.length) {
+        return { ok: false, code: "quantity_out_of_range" };
+      }
+      for (const line of match.lines) {
+        const entry = inputs.get(line.id);
+        if (!entry) return { ok: false, code: "not_found" };
+        if (
+          !Number.isInteger(entry.receivedQuantity) ||
+          !Number.isInteger(entry.damagedQuantity) ||
+          entry.receivedQuantity < 0 ||
+          entry.damagedQuantity < 0
+        ) {
+          return { ok: false, code: "quantity_out_of_range" };
+        }
+        if (entry.receivedQuantity > line.dispatchedQuantity) {
+          return { ok: false, code: "receipt_exceeds_dispatch" };
+        }
+        if (
+          entry.damagedQuantity > entry.receivedQuantity ||
+          entry.receivedQuantity < line.receivedQuantity ||
+          entry.damagedQuantity < line.damagedQuantity
+        ) {
+          return { ok: false, code: "receipt_exceeds_dispatch" };
+        }
+        if (line.acceptedShortageQuantity > 0) {
+          return { ok: false, code: "invalid_status" };
+        }
+      }
+
+      const at = now().toISOString();
+      const tracks = receivingTracks(match.fromOfficeId, input.branchStockTracking === true);
+      const balances = state.balances.map((row) => ({ ...row }));
+      const ledger: StockLedgerEntry[] = [...state.ledger];
+      const changes: RequestEventChange[] = [];
+      const lines = match.lines.map((line) => {
+        const entry = inputs.get(line.id)!;
+        const receivedDelta = entry.receivedQuantity - line.receivedQuantity;
+        const damagedDelta = entry.damagedQuantity - line.damagedQuantity;
+        if (receivedDelta !== 0) {
+          changes.push({
+            lineId: line.id,
+            field: "receivedQuantity",
+            from: line.receivedQuantity,
+            to: entry.receivedQuantity,
+          });
+        }
+        if (damagedDelta !== 0) {
+          changes.push({
+            lineId: line.id,
+            field: "damagedQuantity",
+            from: line.damagedQuantity,
+            to: entry.damagedQuantity,
+          });
+        }
+        if (tracks && (receivedDelta !== 0 || damagedDelta !== 0)) {
+          let row = balances.find(
+            (candidate) =>
+              candidate.officeId === match.fromOfficeId &&
+              candidate.itemId === line.itemId,
+          );
+          if (!row) {
+            row = {
+              officeId: match.fromOfficeId,
+              itemId: line.itemId,
+              available: 0,
+              reserved: 0,
+              dispatched: 0,
+              damaged: 0,
+            };
+            balances.push(row);
+          }
+          row.available += receivedDelta - damagedDelta;
+          row.damaged += damagedDelta;
+          ledger.push({
+            id: newId("ledger"),
+            officeId: match.fromOfficeId,
+            itemId: line.itemId,
+            requestId: match.id,
+            lineId: line.id,
+            kind: "receipt",
+            quantity: receivedDelta,
+            actorId: actor.id,
+            at,
+            reason: null,
+          });
+        }
+        return {
+          ...line,
+          receivedQuantity: entry.receivedQuantity,
+          damagedQuantity: entry.damagedQuantity,
+        };
+      });
+
+      const events: RequestEvent[] = [
+        ...match.events,
+        requestEvent("receipt_confirmed", actor, at, match.status, null, changes),
+      ];
+      const draft: StockRequest = { ...match, lines, events };
+      const open = openDiscrepancies(draft);
+      if (open > 0) {
+        events.push(requestEvent("discrepancy_recorded", actor, at, null, null));
+      }
+
+      const baseFacts: RequestFacts = {
+        ...match,
+        lines,
+        events,
+        openDiscrepancyCount: open,
+      };
+      const status = deriveStatus(baseFacts);
+      if (isFullyAccounted(baseFacts, open)) {
+        baseFacts.receiptFinalizedAt = at;
+        baseFacts.completedAt = at;
+        baseFacts.events = [
+          ...events,
+          requestEvent("completed", actor, at, status, "Completed"),
+        ];
+      }
+      const facts: RequestFacts = { ...baseFacts, version: match.version + 1 };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        balances,
+        ledger,
+        operations: [
+          ...state.operations,
+          { operationId: input.operationId, requestId: id, fingerprint },
+        ],
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    resolveDiscrepancy(actor, id, input) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "resolveDiscrepancy", match);
+      if (!guard.ok) return guard;
+
+      const fingerprint = JSON.stringify({
+        lineId: input.lineId,
+        reason: input.reason.trim(),
+        resolution: input.resolution,
+        branchStockTracking: input.branchStockTracking === true,
+      });
+      const prior = state.operations.find(
+        (operation) => operation.operationId === input.operationId,
+      );
+      if (prior) {
+        return prior.requestId === id && prior.fingerprint === fingerprint
+          ? { ok: true, data: structuredClone(match) }
+          : { ok: false, code: "invalid_status" };
+      }
+      if (match.receiptFinalizedAt !== null) {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (
+        match.status !== "Dispatched" &&
+        match.status !== "Partially Received" &&
+        match.status !== "Received"
+      ) {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (input.reason.trim() === "") return { ok: false, code: "reason_required" };
+      const line = match.lines.find((candidate) => candidate.id === input.lineId);
+      if (!line) return { ok: false, code: "not_found" };
+
+      const at = now().toISOString();
+      const balances = state.balances.map((row) => ({ ...row }));
+      const ledger: StockLedgerEntry[] = [...state.ledger];
+      let lines: StockRequest["lines"];
+      let event: RequestEvent;
+
+      if (input.resolution.type === "acceptShortage") {
+        if (!shortageOpen(line)) return { ok: false, code: "invalid_status" };
+        const accepted = line.dispatchedQuantity - line.receivedQuantity;
+        lines = match.lines.map((candidate) =>
+          candidate.id === line.id
+            ? { ...candidate, acceptedShortageQuantity: accepted }
+            : { ...candidate },
+        );
+        event = {
+          ...requestEvent("discrepancy_resolved", actor, at, match.status, match.status, [
+            {
+              lineId: line.id,
+              field: "acceptedShortageQuantity",
+              from: line.acceptedShortageQuantity,
+              to: accepted,
+            },
+          ]),
+          disposition: "acceptShortage",
+          reason: input.reason.trim(),
+        };
+      } else {
+        if (line.damagedQuantity === 0 || damageDisposed(match, line.id)) {
+          return { ok: false, code: "invalid_status" };
+        }
+        const adjustment = input.resolution.adjustment ?? {
+          availableDelta: 0,
+          damagedDelta: 0,
+        };
+        const tracks = receivingTracks(
+          match.fromOfficeId,
+          input.branchStockTracking === true,
+        );
+        if (!tracks && (adjustment.availableDelta !== 0 || adjustment.damagedDelta !== 0)) {
+          return { ok: false, code: "invalid_status" };
+        }
+        if (tracks && (adjustment.availableDelta !== 0 || adjustment.damagedDelta !== 0)) {
+          let row = balances.find(
+            (candidate) =>
+              candidate.officeId === match.fromOfficeId &&
+              candidate.itemId === line.itemId,
+          );
+          if (!row) {
+            row = {
+              officeId: match.fromOfficeId,
+              itemId: line.itemId,
+              available: 0,
+              reserved: 0,
+              dispatched: 0,
+              damaged: 0,
+            };
+            balances.push(row);
+          }
+          row.available += adjustment.availableDelta;
+          row.damaged += adjustment.damagedDelta;
+          ledger.push({
+            id: newId("ledger"),
+            officeId: match.fromOfficeId,
+            itemId: line.itemId,
+            requestId: match.id,
+            lineId: line.id,
+            kind: "adjustment",
+            quantity: adjustment.damagedDelta || adjustment.availableDelta,
+            actorId: actor.id,
+            at,
+            reason: input.reason.trim(),
+          });
+        }
+        lines = match.lines.map((candidate) =>
+          candidate.id === line.id ? { ...candidate } : { ...candidate },
+        );
+        event = {
+          ...requestEvent("discrepancy_resolved", actor, at, match.status, match.status, [
+            {
+              lineId: line.id,
+              field: "damagedQuantity",
+              from: line.damagedQuantity,
+              to: 0,
+            },
+          ]),
+          disposition: "stockAdjustment",
+          reason: input.reason.trim(),
+          adjustmentLedgerEntryId: null,
+        };
+      }
+
+      const events = [...match.events, event];
+      const draft: StockRequest = { ...match, lines, events };
+      const open = openDiscrepancies(draft);
+      const baseFacts: RequestFacts = {
+        ...match,
+        lines,
+        events,
+        openDiscrepancyCount: open,
+      };
+      if (isFullyAccounted(baseFacts, open)) {
+        baseFacts.receiptFinalizedAt = at;
+        baseFacts.completedAt = at;
+        baseFacts.events = [
+          ...events,
+          requestEvent("completed", actor, at, deriveStatus(baseFacts), "Completed"),
+        ];
+      }
+      const facts: RequestFacts = { ...baseFacts, version: match.version + 1 };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        balances,
+        ledger,
+        operations: [
+          ...state.operations,
+          { operationId: input.operationId, requestId: id, fingerprint },
+        ],
         requests: state.requests.map((request) => (request.id === id ? updated : request)),
       });
       return { ok: true, data: structuredClone(updated) };

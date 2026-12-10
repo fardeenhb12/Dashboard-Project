@@ -12,6 +12,7 @@ import { InventoryPage } from "./routes/InventoryPage";
 import { ListPage } from "./routes/ListPage";
 import { NewRequestPage } from "./routes/NewRequestPage";
 import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
+import { ReceiptPage } from "./routes/ReceiptPage";
 
 export interface AppProps {
   repository?: DashboardRepository;
@@ -49,6 +50,13 @@ export default function App({
     page = (
       <ApprovalDetailPage
         requestId={decodeURIComponent(pathname.slice("/approvals/".length))}
+        now={now}
+      />
+    );
+  } else if (pathname.startsWith("/receipts/")) {
+    page = (
+      <ReceiptPage
+        requestId={decodeURIComponent(pathname.slice("/receipts/".length))}
         now={now}
       />
     );

@@ -120,11 +120,18 @@ export interface OfficeStockBalance {
   damaged: number;
 }
 
+export interface AppliedOperation {
+  operationId: string;
+  requestId: string;
+  fingerprint: string;
+}
+
 export interface RequestStoreSnapshot {
   requests: StockRequest[];
   balances: OfficeStockBalance[];
   nextReferenceSeq: number;
   ledger: StockLedgerEntry[];
+  operations: AppliedOperation[];
 }
 
 export type CommandError =
