@@ -57,6 +57,13 @@ export function ListPage({ route }: ListPageProps) {
               Branch stock tracking is off. No branch balances are shown.
             </p>
           )}
+        {route === "/requests" && (
+          <p>
+            <Link className="btn" to="/requests/new">
+              New branch request
+            </Link>
+          </p>
+        )}
         <p className="empty-state">Nothing to show for this view yet.</p>
       </section>
     </main>

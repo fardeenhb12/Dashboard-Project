@@ -8,6 +8,7 @@ import type { OfficeDashboardRepository } from "./domain/officeDashboard";
 import { DashboardPage } from "./routes/DashboardPage";
 import { InventoryPage } from "./routes/InventoryPage";
 import { ListPage } from "./routes/ListPage";
+import { NewRequestPage } from "./routes/NewRequestPage";
 import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
 
 export interface AppProps {
@@ -38,6 +39,8 @@ export default function App({
     );
   } else if (pathname === "/inventory") {
     page = <InventoryPage repository={inventoryRepository} now={now} />;
+  } else if (pathname === "/requests/new") {
+    page = <NewRequestPage repository={inventoryRepository} now={now} />;
   } else if (isListRoute(pathname)) {
     page = <ListPage route={pathname} />;
   } else
