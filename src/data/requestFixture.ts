@@ -43,13 +43,114 @@ function buildRequest(
 ): StockRequest {
   const fullFacts: RequestFacts = {
     ...facts,
-    events: facts.events ?? [],
+    events: facts.events?.length ? facts.events : buildEvents(facts),
     version: facts.version ?? 1,
   };
   return {
     ...fullFacts,
     status: deriveStatus(fullFacts),
   };
+}
+
+// Fixture timelines derived from the timestamps, so screens have history without
+// hand-writing every event. Real commands append their own events.
+function buildEvents(
+  facts: Omit<RequestFacts, "events" | "version">,
+): RequestEvent[] {
+  const events: RequestEvent[] = [];
+  const push = (
+    action: RequestEvent["action"],
+    at: string | null,
+    actorId: string | null,
+    officeId: string,
+    fromStatus: RequestEvent["fromStatus"],
+    toStatus: RequestEvent["toStatus"],
+    reason: string | null = null,
+    changes: RequestEvent["changes"] = [],
+  ) => {
+    if (at === null) return;
+    events.push({
+      id: `${facts.id}-ev-${events.length + 1}`,
+      action,
+      actorId: actorId ?? "unknown",
+      officeId,
+      at,
+      fromStatus,
+      toStatus,
+      reason,
+      changes,
+    });
+  };
+
+  const approved = facts.lines.reduce((sum, line) => sum + line.approvedQuantity, 0);
+  const requested = facts.lines.reduce((sum, line) => sum + line.requestedQuantity, 0);
+  const decidedStatus =
+    approved === 0 ? "Rejected" : approved === requested ? "Approved" : "Partially Approved";
+  const reasons = facts.lines
+    .map((line) => line.decisionReason)
+    .filter((reason): reason is string => reason !== null);
+  const decidedChanges = facts.lines
+    .filter((line) => line.approvedQuantity > 0)
+    .map((line) => ({
+      lineId: line.id,
+      field: "approvedQuantity" as const,
+      from: 0,
+      to: line.approvedQuantity,
+    }));
+
+  push("created", facts.createdAt, facts.createdBy, facts.fromOfficeId, null, "Draft");
+  push("submitted", facts.submittedAt, facts.createdBy, facts.fromOfficeId, "Draft", "Submitted");
+  push(
+    "review_started",
+    facts.reviewStartedAt,
+    facts.decidedBy,
+    facts.toOfficeId,
+    "Submitted",
+    "Under Review",
+  );
+  push(
+    "decided",
+    facts.decidedAt,
+    facts.decidedBy,
+    facts.toOfficeId,
+    "Under Review",
+    decidedStatus,
+    reasons.length > 0 ? reasons.join("; ") : null,
+    decidedChanges,
+  );
+  push(
+    "dispatch_prepared",
+    facts.dispatchPreparedAt,
+    facts.decidedBy,
+    facts.toOfficeId,
+    decidedStatus,
+    "Ready for Dispatch",
+  );
+  push(
+    "dispatch_confirmed",
+    facts.dispatchedAt,
+    facts.decidedBy,
+    facts.toOfficeId,
+    "Ready for Dispatch",
+    "Dispatched",
+  );
+  push(
+    "receipt_confirmed",
+    facts.receivedAt ?? facts.receiptFinalizedAt,
+    facts.createdBy,
+    facts.fromOfficeId,
+    "Dispatched",
+    "Received",
+  );
+  push(
+    "completed",
+    facts.completedAt,
+    facts.createdBy,
+    facts.fromOfficeId,
+    "Received",
+    "Completed",
+  );
+  return events;
 }
 
 // Synthetic request workflow fixtures covering all 13 BRD §12 statuses across
@@ -540,5 +641,7 @@ export function createRequestFixture(now: Date): RequestStoreSnapshot {
     requests,
     balances,
     nextReferenceSeq: 14,
+    ledger: [],
+    operations: [],
   };
 }

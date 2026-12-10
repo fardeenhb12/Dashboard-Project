@@ -1,14 +1,21 @@
+import { AppHeader } from "./components/AppHeader";
 import { DemoNavigation } from "./components/DemoNavigation";
 import { Link } from "./app/Link";
-import { isListRoute } from "./app/listRoutes";
 import { useLocation } from "./app/location";
 import type { DashboardRepository } from "./domain/dashboard";
 import type { InventoryRepository } from "./domain/inventory";
 import type { OfficeDashboardRepository } from "./domain/officeDashboard";
+import { ApprovalDetailPage } from "./routes/ApprovalDetailPage";
+import { ApprovalQueuePage } from "./routes/ApprovalQueuePage";
 import { DashboardPage } from "./routes/DashboardPage";
 import { InventoryPage } from "./routes/InventoryPage";
-import { ListPage } from "./routes/ListPage";
+import { LedgerListPage } from "./routes/LedgerListPage";
+import { NewRequestPage } from "./routes/NewRequestPage";
+import { RequestsListPage } from "./routes/RequestsListPage";
+import { NotificationsPage } from "./routes/NotificationsPage";
 import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
+import { ReceiptPage } from "./routes/ReceiptPage";
+import { TransfersListPage } from "./routes/TransfersListPage";
 
 export interface AppProps {
   repository?: DashboardRepository;
@@ -38,8 +45,32 @@ export default function App({
     );
   } else if (pathname === "/inventory") {
     page = <InventoryPage repository={inventoryRepository} now={now} />;
-  } else if (isListRoute(pathname)) {
-    page = <ListPage route={pathname} />;
+  } else if (pathname === "/requests/new") {
+    page = <NewRequestPage repository={inventoryRepository} now={now} />;
+  } else if (pathname === "/notifications") {
+    page = <NotificationsPage />;
+  } else if (pathname === "/approvals") {
+    page = <ApprovalQueuePage />;
+  } else if (pathname.startsWith("/approvals/")) {
+    page = (
+      <ApprovalDetailPage
+        requestId={decodeURIComponent(pathname.slice("/approvals/".length))}
+        now={now}
+      />
+    );
+  } else if (pathname.startsWith("/receipts/")) {
+    page = (
+      <ReceiptPage
+        requestId={decodeURIComponent(pathname.slice("/receipts/".length))}
+        now={now}
+      />
+    );
+  } else if (pathname === "/requests") {
+    page = <RequestsListPage />;
+  } else if (pathname === "/transfers") {
+    page = <TransfersListPage />;
+  } else if (pathname === "/ledger") {
+    page = <LedgerListPage />;
   } else
     page = (
       <main className="page-shell">
@@ -50,6 +81,7 @@ export default function App({
     );
   return (
     <>
+      <AppHeader />
       <DemoNavigation />
       {page}
     </>

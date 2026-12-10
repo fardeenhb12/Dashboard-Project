@@ -1,6 +1,9 @@
+import { useReducer } from "react";
 import { parseFilters } from "../app/dashboardFilters";
+import { currentActor, resetDemoData, setCurrentActorId } from "../app/demoSession";
 import { navigate, useLocation } from "../app/location";
 import { contextFromLocation, officeDashboardHref } from "../app/officeView";
+import { actorsForOffice, roleLabel } from "../data/actors";
 import { OFFICES, resolveOfficeContext } from "../data/offices";
 import type { OfficeRole } from "../domain/officeDashboard";
 
@@ -8,7 +11,11 @@ export function DemoNavigation() {
   const { pathname, search } = useLocation();
   const context = contextFromLocation(pathname, search);
   const role = context?.role ?? "admin";
+  const officeId = context?.officeId ?? "admin";
   const filters = parseFilters(search);
+  const actor = currentActor(officeId);
+  const actors = actorsForOffice(officeId);
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
 
   function changeRole(next: string) {
     if (next === "admin") {
@@ -16,19 +23,19 @@ export function DemoNavigation() {
       return;
     }
     const currentOffice = OFFICES.find((office) => office.id === context?.officeId);
-    const officeId =
+    const nextOfficeId =
       next === "zone"
         ? currentOffice?.parentId
         : OFFICES.find(
             (office) => office.role === "branch" && office.parentId === context?.officeId,
           )?.id;
     navigate(
-      officeDashboardHref(resolveOfficeContext(next as OfficeRole, officeId), filters),
+      officeDashboardHref(resolveOfficeContext(next as OfficeRole, nextOfficeId), filters),
     );
   }
 
   return (
-    <nav className="page-shell demo-navigation" aria-label="Demo navigation">
+    <nav className="page-shell demo-bar" aria-label="Demo navigation">
       <div className="filter-field">
         <label htmlFor="demo-view">Demo view</label>
         <select
@@ -64,7 +71,34 @@ export function DemoNavigation() {
           </select>
         </div>
       )}
-      <p className="empty-state">Synthetic data · not access control</p>
+      <div className="filter-field">
+        <label htmlFor="demo-actor">Demo actor</label>
+        <select
+          id="demo-actor"
+          value={actor.id}
+          onChange={(event) => {
+            setCurrentActorId(event.target.value);
+            rerender();
+          }}
+        >
+          {actors.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.name} · {roleLabel(candidate.role)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="empty-state">Demo view · Synthetic data · not access control</p>
+      <button
+        type="button"
+        className="btn"
+        onClick={() => {
+          resetDemoData();
+          rerender();
+        }}
+      >
+        Reset demo data
+      </button>
     </nav>
   );
 }
