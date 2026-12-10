@@ -125,6 +125,7 @@ export function ApprovalDetailPage({
   const amending = AMENDABLE.includes(request.status);
   const mayDecide = canPerform(actor.role, "decide");
   const mayReserve = canPerform(actor.role, "reserveOrReleaseStock");
+  const mayDispatch = canPerform(actor.role, "prepareOrConfirmDispatch");
 
   function lineInputs() {
     return request!.lines.map((line) => ({
@@ -180,6 +181,42 @@ export function ApprovalDetailPage({
     sync(result.data);
     setError(null);
     setMessage(`Reserved what was available: ${result.data.status}.`);
+  }
+
+  function prepareDispatch() {
+    const result = store.prepareDispatch(actor, request!.id, request!.version);
+    if (!result.ok) {
+      setError(messageForError(result.code));
+      setMessage(null);
+      return;
+    }
+    sync(result.data);
+    setError(null);
+    setMessage("Dispatch prepared: Ready for Dispatch.");
+  }
+
+  function cancelPreparation() {
+    const result = store.cancelPreparation(actor, request!.id, request!.version);
+    if (!result.ok) {
+      setError(messageForError(result.code));
+      setMessage(null);
+      return;
+    }
+    sync(result.data);
+    setError(null);
+    setMessage(`Preparation cancelled: ${result.data.status}.`);
+  }
+
+  function confirmDispatch() {
+    const result = store.confirmDispatch(actor, request!.id, request!.version);
+    if (!result.ok) {
+      setError(messageForError(result.code));
+      setMessage(null);
+      return;
+    }
+    sync(result.data);
+    setError(null);
+    setMessage(`Dispatch confirmed: ${result.data.status}.`);
   }
 
   function startReview() {
@@ -301,6 +338,24 @@ export function ApprovalDetailPage({
             )}
             <button type="button" className="btn" onClick={record}>
               Record decision
+            </button>
+          </div>
+        )}
+        {mayDispatch &&
+          (request.status === "Approved" || request.status === "Partially Approved") && (
+            <div className="button-row">
+              <button type="button" className="btn" onClick={prepareDispatch}>
+                Prepare dispatch
+              </button>
+            </div>
+          )}
+        {mayDispatch && request.status === "Ready for Dispatch" && (
+          <div className="button-row">
+            <button type="button" className="btn" onClick={confirmDispatch}>
+              Confirm dispatch
+            </button>
+            <button type="button" className="btn" onClick={cancelPreparation}>
+              Cancel preparation
             </button>
           </div>
         )}

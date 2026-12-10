@@ -86,6 +86,21 @@ export interface RequestStore {
     reason: string,
     expectedVersion?: number,
   ): CommandResult<StockRequest>;
+  prepareDispatch(
+    actor: Actor,
+    id: string,
+    expectedVersion?: number,
+  ): CommandResult<StockRequest>;
+  cancelPreparation(
+    actor: Actor,
+    id: string,
+    expectedVersion?: number,
+  ): CommandResult<StockRequest>;
+  confirmDispatch(
+    actor: Actor,
+    id: string,
+    expectedVersion?: number,
+  ): CommandResult<StockRequest>;
   decide(
     actor: Actor,
     id: string,
@@ -877,6 +892,139 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
             ]),
             reason: reason.trim(),
           },
+        ],
+        version: match.version + 1,
+      };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        balances,
+        ledger,
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    prepareDispatch(actor, id, expectedVersion) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "prepareOrConfirmDispatch", match);
+      if (!guard.ok) return guard;
+      if (match.status !== "Approved" && match.status !== "Partially Approved") {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (expectedVersion !== undefined && expectedVersion !== match.version) {
+        return { ok: false, code: "stale_version" };
+      }
+      const fullyReserved = match.lines.every(
+        (line) => line.approvedQuantity > 0 && line.reservedQuantity === line.approvedQuantity,
+      );
+      if (!fullyReserved) return { ok: false, code: "invalid_status" };
+
+      const at = now().toISOString();
+      const baseFacts: RequestFacts = { ...match, dispatchPreparedAt: at };
+      const status = deriveStatus(baseFacts);
+      const facts: RequestFacts = {
+        ...baseFacts,
+        events: [
+          ...match.events,
+          requestEvent("dispatch_prepared", actor, at, match.status, status),
+        ],
+        version: match.version + 1,
+      };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    cancelPreparation(actor, id, expectedVersion) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "prepareOrConfirmDispatch", match);
+      if (!guard.ok) return guard;
+      if (match.status !== "Ready for Dispatch") {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (expectedVersion !== undefined && expectedVersion !== match.version) {
+        return { ok: false, code: "stale_version" };
+      }
+
+      const at = now().toISOString();
+      const baseFacts: RequestFacts = { ...match, dispatchPreparedAt: null };
+      const status = deriveStatus(baseFacts);
+      const facts: RequestFacts = {
+        ...baseFacts,
+        events: [
+          ...match.events,
+          requestEvent(
+            "dispatch_preparation_cancelled",
+            actor,
+            at,
+            match.status,
+            status,
+          ),
+        ],
+        version: match.version + 1,
+      };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    confirmDispatch(actor, id, expectedVersion) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "prepareOrConfirmDispatch", match);
+      if (!guard.ok) return guard;
+      if (match.status !== "Ready for Dispatch") {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (expectedVersion !== undefined && expectedVersion !== match.version) {
+        return { ok: false, code: "stale_version" };
+      }
+
+      const at = now().toISOString();
+      const balances = state.balances.map((row) => ({ ...row }));
+      const ledger: StockLedgerEntry[] = [...state.ledger];
+      const lines = match.lines.map((line) => {
+        const shipped = line.reservedQuantity;
+        if (shipped > 0) {
+          const row = balances.find(
+            (candidate) =>
+              candidate.officeId === match.toOfficeId && candidate.itemId === line.itemId,
+          );
+          if (row) {
+            row.reserved -= shipped;
+            row.dispatched += shipped;
+          }
+          ledger.push({
+            id: newId("ledger"),
+            officeId: match.toOfficeId,
+            itemId: line.itemId,
+            requestId: match.id,
+            lineId: line.id,
+            kind: "dispatch",
+            quantity: shipped,
+            actorId: actor.id,
+            at,
+            reason: null,
+          });
+        }
+        return {
+          ...line,
+          dispatchedQuantity: line.dispatchedQuantity + shipped,
+        };
+      });
+      const baseFacts: RequestFacts = { ...match, lines, dispatchedAt: at };
+      const status = deriveStatus(baseFacts);
+      const facts: RequestFacts = {
+        ...baseFacts,
+        events: [
+          ...match.events,
+          requestEvent("dispatch_confirmed", actor, at, match.status, status),
         ],
         version: match.version + 1,
       };
