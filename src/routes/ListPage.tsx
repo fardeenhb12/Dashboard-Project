@@ -64,6 +64,13 @@ export function ListPage({ route }: ListPageProps) {
             </Link>{" "}
             <Link className="btn" to="/approvals">
               Approval queue
+            </Link>{" "}
+            <Link className="btn" to="/approvals?role=admin">
+              Admin queue
+            </Link>
+            <br />
+            <Link className="btn" to="/requests/new?kind=replenishment&role=zone&office=zone-north">
+              New replenishment
             </Link>
           </p>
         )}

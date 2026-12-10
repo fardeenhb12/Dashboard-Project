@@ -128,6 +128,7 @@ export function ApprovalDetailPage({
   const mayReserve = canPerform(actor.role, "reserveOrReleaseStock");
   const mayDispatch = canPerform(actor.role, "prepareOrConfirmDispatch");
   const mayCancel = canPerform(actor.role, "cancelBeforeDispatch");
+  const mayRaiseReplenishment = canPerform(actor.role, "createReplenishmentRequest");
 
   function lineInputs() {
     return request!.lines.map((line) => ({
@@ -373,6 +374,18 @@ export function ApprovalDetailPage({
             </button>
           </div>
         )}
+        {mayRaiseReplenishment &&
+          request.kind === "branch" &&
+          request.status === "Partially Approved" && (
+            <p>
+              <Link
+                className="btn"
+                to={`/requests/new?kind=replenishment&linkedTo=${request.id}&role=zone&office=${request.toOfficeId}`}
+              >
+                Request shortfall from Admin
+              </Link>
+            </p>
+          )}
         {["Dispatched", "Partially Received", "Received"].includes(request.status) && (
           <p>
             <Link className="btn" to={`/receipts/${request.id}`}>

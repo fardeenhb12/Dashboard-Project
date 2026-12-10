@@ -14,8 +14,14 @@ function firstZoneId(): string {
 
 export function ApprovalQueuePage() {
   const { pathname, search } = useLocation();
+  const params = new URLSearchParams(search);
+  const adminQueue = params.get("role") === "admin";
   const context = contextFromLocation(pathname, search);
-  const officeId = context?.role === "zone" ? context.officeId : firstZoneId();
+  const officeId = adminQueue
+    ? "admin"
+    : context?.role === "zone"
+      ? context.officeId
+      : firstZoneId();
   const actor = currentActor(officeId);
   const [store] = useState(() => createRequestStore());
   const allowed = canPerform(actor.role, "startReview");
@@ -25,7 +31,7 @@ export function ApprovalQueuePage() {
     .filter(
       (request) =>
         request.toOfficeId === actor.officeId &&
-        request.kind === "branch" &&
+        request.kind === (adminQueue ? "replenishment" : "branch") &&
         (request.status === "Submitted" || request.status === "Under Review"),
     )
     .sort((left, right) => {
@@ -39,7 +45,8 @@ export function ApprovalQueuePage() {
         <div>
           <h1>Approval queue</h1>
           <p>
-            {officeName(officeId)} · incoming branch requests · synthetic data
+            {officeName(officeId)} · incoming{" "}
+            {adminQueue ? "replenishment" : "branch"} requests · synthetic data
           </p>
         </div>
         <Link className="btn" to="/requests">
@@ -50,8 +57,8 @@ export function ApprovalQueuePage() {
       <section className="panel">
         {!allowed && (
           <p className="empty-state">
-            Only a Zone Approver or Zone Inventory Manager can review requests. Pick
-            one in the Demo actor selector.
+            Only a deciding role for this office can review requests. Pick one in the
+            Demo actor selector.
           </p>
         )}
         {allowed && queue.length === 0 && (
