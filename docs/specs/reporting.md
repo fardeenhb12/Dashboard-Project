@@ -89,6 +89,8 @@ Compute from stored timestamps, show on the reports landing page:
 | 5 | `feat: request, distribution, and consumption reports` | Reports |
 | 6 | `feat: adjustment and audit reports` | Reports, Audit |
 
+Tickets 3–6 shipped together as #83: the shell, filters, CSV, and all six tables share one screen.
+
 ## Decisions taken (2026-12-10)
 
 1. **On time** = submitted → dispatched in 7 days or less.
