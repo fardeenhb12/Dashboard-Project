@@ -11,6 +11,7 @@ import { DashboardPage } from "./routes/DashboardPage";
 import { InventoryPage } from "./routes/InventoryPage";
 import { ListPage } from "./routes/ListPage";
 import { NewRequestPage } from "./routes/NewRequestPage";
+import { NotificationsPage } from "./routes/NotificationsPage";
 import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
 import { ReceiptPage } from "./routes/ReceiptPage";
 
@@ -44,6 +45,8 @@ export default function App({
     page = <InventoryPage repository={inventoryRepository} now={now} />;
   } else if (pathname === "/requests/new") {
     page = <NewRequestPage repository={inventoryRepository} now={now} />;
+  } else if (pathname === "/notifications") {
+    page = <NotificationsPage />;
   } else if (pathname === "/approvals") {
     page = <ApprovalQueuePage />;
   } else if (pathname.startsWith("/approvals/")) {
