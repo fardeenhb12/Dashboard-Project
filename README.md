@@ -9,7 +9,16 @@ becomes tickets, and lands through a reviewed PR.
 
 ## Status
 
-M0 — process and workspace. No product features yet.
+M2 complete. Working demo on synthetic data:
+
+- Admin, zone, and branch dashboards with URL-backed filters and drill links.
+- Stationery catalog and office-scoped inventory.
+- Request workflow end to end: draft → submit → decide (full, partial, reject) → reserve →
+  dispatch → receive → discrepancy → complete, with cancellation, replenisment, timeline,
+  notices, and the append-only stock ledger.
+- Real list screens for requests, transfers, and the ledger.
+
+M3 (reporting) and M4 (advanced) are not started.
 
 ## Stack
 
