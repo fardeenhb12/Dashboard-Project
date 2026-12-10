@@ -12,7 +12,7 @@ const repository: InventoryRepository = {
       generatedAt: "2026-12-10T06:00:00.000Z",
       rows: [
         {
-          id: "item-a4-paper",
+          id: "item-paper",
           sku: "ST-A4",
           name: "A4 Paper",
           available: 100,

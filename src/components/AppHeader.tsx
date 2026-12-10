@@ -4,6 +4,7 @@ import { useLocation } from "../app/location";
 const NAV = [
   { href: "/", label: "Dashboard" },
   { href: "/inventory", label: "Inventory" },
+  { href: "/catalog", label: "Catalog" },
   { href: "/requests", label: "Requests" },
   { href: "/reports", label: "Reports" },
   { href: "/transfers", label: "Transfers" },

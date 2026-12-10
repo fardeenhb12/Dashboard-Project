@@ -9,6 +9,7 @@ import { ApprovalDetailPage } from "./routes/ApprovalDetailPage";
 import { ApprovalQueuePage } from "./routes/ApprovalQueuePage";
 import { DashboardPage } from "./routes/DashboardPage";
 import { InventoryPage } from "./routes/InventoryPage";
+import { CatalogAdminPage } from "./routes/CatalogAdminPage";
 import { LedgerListPage } from "./routes/LedgerListPage";
 import { NewRequestPage } from "./routes/NewRequestPage";
 import { RequestsListPage } from "./routes/RequestsListPage";
@@ -48,6 +49,8 @@ export default function App({
     page = <InventoryPage repository={inventoryRepository} now={now} />;
   } else if (pathname === "/requests/new") {
     page = <NewRequestPage repository={inventoryRepository} now={now} />;
+  } else if (pathname === "/catalog") {
+    page = <CatalogAdminPage now={now} />;
   } else if (pathname === "/reports") {
     page = <ReportsPage now={now} />;
   } else if (pathname === "/notifications") {
