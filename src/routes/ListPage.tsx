@@ -71,6 +71,9 @@ export function ListPage({ route }: ListPageProps) {
             <br />
             <Link className="btn" to="/requests/new?kind=replenishment&role=zone&office=zone-north">
               New replenishment
+            </Link>{" "}
+            <Link className="btn" to="/notifications?role=zone&office=zone-north">
+              Notices
             </Link>
           </p>
         )}
