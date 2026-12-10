@@ -5,6 +5,8 @@ import { useLocation } from "./app/location";
 import type { DashboardRepository } from "./domain/dashboard";
 import type { InventoryRepository } from "./domain/inventory";
 import type { OfficeDashboardRepository } from "./domain/officeDashboard";
+import { ApprovalDetailPage } from "./routes/ApprovalDetailPage";
+import { ApprovalQueuePage } from "./routes/ApprovalQueuePage";
 import { DashboardPage } from "./routes/DashboardPage";
 import { InventoryPage } from "./routes/InventoryPage";
 import { ListPage } from "./routes/ListPage";
@@ -41,6 +43,15 @@ export default function App({
     page = <InventoryPage repository={inventoryRepository} now={now} />;
   } else if (pathname === "/requests/new") {
     page = <NewRequestPage repository={inventoryRepository} now={now} />;
+  } else if (pathname === "/approvals") {
+    page = <ApprovalQueuePage />;
+  } else if (pathname.startsWith("/approvals/")) {
+    page = (
+      <ApprovalDetailPage
+        requestId={decodeURIComponent(pathname.slice("/approvals/".length))}
+        now={now}
+      />
+    );
   } else if (isListRoute(pathname)) {
     page = <ListPage route={pathname} />;
   } else

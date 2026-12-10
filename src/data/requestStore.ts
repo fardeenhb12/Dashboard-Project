@@ -9,7 +9,9 @@ import {
   assertStoreInvariants,
   deriveStatus,
   nextRequestReference,
+  type AmendmentLineInput,
   type CommandResult,
+  type DecisionLineInput,
   type DraftLineInput,
   type OfficeStockBalance,
   type RequestEvent,
@@ -65,6 +67,23 @@ export interface RequestStore {
   ): CommandResult<StockRequest>;
   discardDraft(actor: Actor, id: string): CommandResult<null>;
   submit(actor: Actor, id: string): CommandResult<StockRequest>;
+  startReview(
+    actor: Actor,
+    id: string,
+    expectedVersion?: number,
+  ): CommandResult<StockRequest>;
+  decide(
+    actor: Actor,
+    id: string,
+    lines: DecisionLineInput[],
+    options?: { comment?: string; expectedVersion?: number },
+  ): CommandResult<StockRequest>;
+  amend(
+    actor: Actor,
+    id: string,
+    lines: AmendmentLineInput[],
+    expectedVersion?: number,
+  ): CommandResult<StockRequest>;
   reset(): RequestStoreSnapshot;
 }
 
@@ -409,6 +428,264 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ),
       });
       return { ok: true, data: structuredClone(submitted) };
+    },
+    startReview(actor, id, expectedVersion) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "startReview", match);
+      if (!guard.ok) return guard;
+      if (match.status !== "Submitted") return { ok: false, code: "invalid_status" };
+      if (expectedVersion !== undefined && expectedVersion !== match.version) {
+        return { ok: false, code: "stale_version" };
+      }
+
+      const at = now().toISOString();
+      const facts: RequestFacts = {
+        ...match,
+        reviewStartedAt: at,
+        events: [
+          ...match.events,
+          requestEvent("review_started", actor, at, "Submitted", "Under Review"),
+        ],
+        version: match.version + 1,
+      };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    decide(actor, id, inputLines, options = {}) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "decide", match);
+      if (!guard.ok) return guard;
+      if (match.status !== "Submitted" && match.status !== "Under Review") {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (
+        options.expectedVersion !== undefined &&
+        options.expectedVersion !== match.version
+      ) {
+        return { ok: false, code: "stale_version" };
+      }
+
+      const inputs = new Map(inputLines.map((line) => [line.lineId, line]));
+      if (inputs.size !== match.lines.length) {
+        return { ok: false, code: "quantity_out_of_range" };
+      }
+      for (const line of match.lines) {
+        const input = inputs.get(line.id);
+        if (!input) return { ok: false, code: "not_found" };
+        if (!Number.isInteger(input.approvedQuantity) || input.approvedQuantity < 0) {
+          return { ok: false, code: "quantity_out_of_range" };
+        }
+        if (input.approvedQuantity > line.requestedQuantity) {
+          return { ok: false, code: "approval_exceeds_request" };
+        }
+        if (
+          input.approvedQuantity < line.requestedQuantity &&
+          (input.reason ?? "").trim() === ""
+        ) {
+          return { ok: false, code: "reason_required" };
+        }
+      }
+
+      const balances = state.balances.map((row) => ({ ...row }));
+      const availableAt = (itemId: string): number =>
+        balances.find(
+          (row) => row.officeId === match.toOfficeId && row.itemId === itemId,
+        )?.available ?? 0;
+      const overStock = match.lines.some((line) => {
+        const input = inputs.get(line.id)!;
+        return input.approvedQuantity > availableAt(line.itemId);
+      });
+      if (overStock && !authorize(actor, "approveBeyondAvailableStock", match).ok) {
+        return { ok: false, code: "insufficient_stock" };
+      }
+      if (overStock) {
+        const hasReason =
+          (options.comment ?? "").trim() !== "" ||
+          inputLines.some((line) => (line.reason ?? "").trim() !== "");
+        if (!hasReason) return { ok: false, code: "reason_required" };
+      }
+
+      const nextLines = match.lines.map((line) => {
+        const input = inputs.get(line.id)!;
+        let reserved = line.reservedQuantity;
+        if (input.approvedQuantity > 0) {
+          let row = balances.find(
+            (candidate) =>
+              candidate.officeId === match.toOfficeId && candidate.itemId === line.itemId,
+          );
+          if (!row) {
+            row = {
+              officeId: match.toOfficeId,
+              itemId: line.itemId,
+              available: 0,
+              reserved: 0,
+              dispatched: 0,
+              damaged: 0,
+            };
+            balances.push(row);
+          }
+          const take = Math.min(input.approvedQuantity - line.reservedQuantity, row.available);
+          if (take > 0) {
+            row.available -= take;
+            row.reserved += take;
+            reserved += take;
+          }
+        }
+        return {
+          ...line,
+          approvedQuantity: input.approvedQuantity,
+          reservedQuantity: reserved,
+          decisionReason: (input.reason ?? "").trim() || null,
+        };
+      });
+
+      const at = now().toISOString();
+      const baseFacts: RequestFacts = {
+        ...match,
+        lines: nextLines,
+        reviewStartedAt: match.reviewStartedAt ?? at,
+        decidedAt: at,
+        decidedBy: actor.id,
+      };
+      const status = deriveStatus(baseFacts);
+      const changes: RequestEvent["changes"] = [];
+      for (const line of match.lines) {
+        const input = inputs.get(line.id)!;
+        if (line.approvedQuantity !== input.approvedQuantity) {
+          changes.push({
+            lineId: line.id,
+            field: "approvedQuantity",
+            from: line.approvedQuantity,
+            to: input.approvedQuantity,
+          });
+        }
+      }
+      const reason =
+        (options.comment ?? "").trim() ||
+        inputLines
+          .map((line) => (line.reason ?? "").trim())
+          .filter((value) => value !== "")
+          .join("; ") ||
+        null;
+      const facts: RequestFacts = {
+        ...baseFacts,
+        events: [
+          ...match.events,
+          {
+            ...requestEvent("decided", actor, at, match.status, status, changes),
+            reason,
+          },
+        ],
+        version: match.version + 1,
+      };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        balances,
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
+    },
+    amend(actor, id, inputLines, expectedVersion) {
+      const match = state.requests.find((request) => request.id === id);
+      if (!match) return { ok: false, code: "not_found" };
+      const guard = authorize(actor, "decide", match);
+      if (!guard.ok) return guard;
+      const amendable: RequestStatus[] = [
+        "Approved",
+        "Partially Approved",
+        "Awaiting Stock",
+        "Ready for Dispatch",
+      ];
+      if (!amendable.includes(match.status)) {
+        return { ok: false, code: "invalid_status" };
+      }
+      if (expectedVersion !== undefined && expectedVersion !== match.version) {
+        return { ok: false, code: "stale_version" };
+      }
+
+      const inputs = new Map(inputLines.map((line) => [line.lineId, line]));
+      if (inputs.size !== match.lines.length) {
+        return { ok: false, code: "quantity_out_of_range" };
+      }
+      for (const line of match.lines) {
+        const input = inputs.get(line.id);
+        if (!input) return { ok: false, code: "not_found" };
+        if (!Number.isInteger(input.approvedQuantity) || input.approvedQuantity < 0) {
+          return { ok: false, code: "quantity_out_of_range" };
+        }
+        if (input.approvedQuantity > line.approvedQuantity) {
+          return { ok: false, code: "approval_exceeds_request" };
+        }
+        if (input.reason.trim() === "") return { ok: false, code: "reason_required" };
+      }
+
+      const balances = state.balances.map((row) => ({ ...row }));
+      const nextLines = match.lines.map((line) => {
+        const input = inputs.get(line.id)!;
+        const reserved = Math.min(line.reservedQuantity, input.approvedQuantity);
+        const release = line.reservedQuantity - reserved;
+        if (release > 0) {
+          const row = balances.find(
+            (candidate) =>
+              candidate.officeId === match.toOfficeId && candidate.itemId === line.itemId,
+          );
+          if (row) {
+            row.reserved -= release;
+            row.available += release;
+          }
+        }
+        return {
+          ...line,
+          approvedQuantity: input.approvedQuantity,
+          reservedQuantity: reserved,
+          decisionReason: input.reason.trim(),
+        };
+      });
+
+      const at = now().toISOString();
+      const baseFacts: RequestFacts = { ...match, lines: nextLines };
+      const status = deriveStatus(baseFacts);
+      const changes: RequestEvent["changes"] = [];
+      for (const line of match.lines) {
+        const input = inputs.get(line.id)!;
+        if (line.approvedQuantity !== input.approvedQuantity) {
+          changes.push({
+            lineId: line.id,
+            field: "approvedQuantity",
+            from: line.approvedQuantity,
+            to: input.approvedQuantity,
+          });
+        }
+      }
+      const facts: RequestFacts = {
+        ...baseFacts,
+        events: [
+          ...match.events,
+          {
+            ...requestEvent("amended", actor, at, match.status, status, changes),
+            reason:
+              inputLines
+                .map((line) => line.reason.trim())
+                .filter((value) => value !== "")
+                .join("; ") || null,
+          },
+        ],
+        version: match.version + 1,
+      };
+      const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
+      commit({
+        ...state,
+        balances,
+        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+      });
+      return { ok: true, data: structuredClone(updated) };
     },
     reset() {
       const fresh = createRequestFixture(now());

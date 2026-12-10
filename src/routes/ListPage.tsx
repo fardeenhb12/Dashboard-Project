@@ -61,6 +61,9 @@ export function ListPage({ route }: ListPageProps) {
           <p>
             <Link className="btn" to="/requests/new">
               New branch request
+            </Link>{" "}
+            <Link className="btn" to="/approvals">
+              Approval queue
             </Link>
           </p>
         )}
