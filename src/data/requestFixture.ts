@@ -540,5 +540,6 @@ export function createRequestFixture(now: Date): RequestStoreSnapshot {
     requests,
     balances,
     nextReferenceSeq: 14,
+    ledger: [],
   };
 }

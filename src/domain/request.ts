@@ -1,6 +1,8 @@
 // Contracts and status derivation for the request workflow,
 // from docs/specs/request-workflow.md §4 and §11.
 
+import type { StockLedgerEntry } from "./ledger";
+
 export type RequestKind = "branch" | "replenishment";
 
 export type RequestStatus =
@@ -122,6 +124,7 @@ export interface RequestStoreSnapshot {
   requests: StockRequest[];
   balances: OfficeStockBalance[];
   nextReferenceSeq: number;
+  ledger: StockLedgerEntry[];
 }
 
 export type CommandError =
