@@ -25,6 +25,11 @@ import {
 } from "../domain/request";
 import type { StockLedgerEntry } from "../domain/ledger";
 import type { PurchaseInput, PurchaseRecord } from "../domain/purchase";
+import type {
+  StockCountInput,
+  StockCountLine,
+  StockCountSession,
+} from "../domain/stockCount";
 import { createCatalogStore } from "./catalogStore";
 import { OFFICES } from "./offices";
 import { createRequestFixture } from "./requestFixture";
@@ -91,6 +96,11 @@ export interface RequestStore {
   adjustStock(actor: Actor, input: StockAdjustmentInput): CommandResult<StockLedgerEntry>;
   /** Q-04: a received purchase posts central stock and a ledger row. */
   recordPurchase(actor: Actor, input: PurchaseInput): CommandResult<PurchaseRecord>;
+  /** Q-07: a completed count posts a reasoned adjustment per variance. */
+  completeStockCount(
+    actor: Actor,
+    input: StockCountInput,
+  ): CommandResult<StockCountSession>;
   /** Requests the actor's office may see; everything else reads as not-found. */
   listVisibleRequests(actor: Actor): StockRequest[];
   getVisibleRequest(actor: Actor, id: string): StockRequest | null;
@@ -314,7 +324,8 @@ function isSnapshotShape(value: unknown): value is RequestStoreSnapshot {
     typeof candidate.nextReferenceSeq === "number" &&
     (candidate.ledger === undefined || Array.isArray(candidate.ledger)) &&
     (candidate.operations === undefined || Array.isArray(candidate.operations)) &&
-    (candidate.purchases === undefined || Array.isArray(candidate.purchases))
+    (candidate.purchases === undefined || Array.isArray(candidate.purchases)) &&
+    (candidate.stockCounts === undefined || Array.isArray(candidate.stockCounts))
   );
 }
 
@@ -334,6 +345,7 @@ function loadOrSeed(
             ledger: parsed.ledger ?? [],
             operations: parsed.operations ?? [],
             purchases: parsed.purchases ?? [],
+            stockCounts: parsed.stockCounts ?? [],
           };
           assertStoreInvariants(snapshot.requests, snapshot.balances);
           return snapshot;
@@ -1676,6 +1688,77 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         purchases: [...state.purchases, purchase],
       });
       return { ok: true, data: structuredClone(purchase) };
+    },
+    completeStockCount(actor, input) {
+      if (!mayAdjustStock(actor, input.officeId)) {
+        return { ok: false, code: "forbidden_role" };
+      }
+      const catalog = createCatalogStore({ now });
+      const counted = new Map<string, number>();
+      for (const line of input.lines) {
+        if (!Number.isInteger(line.counted) || line.counted < 0) {
+          return { ok: false, code: "quantity_out_of_range" };
+        }
+        if (catalog.get(line.itemId) === null) return { ok: false, code: "not_found" };
+        counted.set(line.itemId, line.counted);
+      }
+      if (counted.size === 0) return { ok: false, code: "count_empty" };
+
+      const balances = state.balances.map((row) => ({ ...row }));
+      const ledger = [...state.ledger];
+      const at = now().toISOString();
+      const lines: StockCountLine[] = [];
+
+      for (const [itemId, value] of counted) {
+        let balance = balances.find(
+          (row) => row.officeId === input.officeId && row.itemId === itemId,
+        );
+        if (!balance) {
+          balance = {
+            officeId: input.officeId,
+            itemId,
+            available: 0,
+            reserved: 0,
+            dispatched: 0,
+            damaged: 0,
+          };
+          balances.push(balance);
+        }
+        const expected = balance.available;
+        const variance = value - expected;
+        lines.push({ itemId, expected, counted: value, variance });
+        if (variance === 0) continue;
+        balance.available = value;
+        ledger.push({
+          id: newId("ledger"),
+          officeId: input.officeId,
+          itemId,
+          requestId: "",
+          lineId: "",
+          kind: "adjustment",
+          quantity: variance,
+          actorId: actor.id,
+          at,
+          reason: "Stock count variance",
+          before: expected,
+          after: value,
+        });
+      }
+
+      const session: StockCountSession = {
+        id: newId("count"),
+        officeId: input.officeId,
+        actorId: actor.id,
+        at,
+        lines,
+      };
+      commit({
+        ...state,
+        balances,
+        ledger,
+        stockCounts: [...state.stockCounts, session],
+      });
+      return { ok: true, data: structuredClone(session) };
     },
     reset() {
       const fresh = createRequestFixture(now());
