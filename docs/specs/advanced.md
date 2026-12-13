@@ -1,7 +1,8 @@
 # M4 Advanced: catalog, stock control, policies, and configuration
 
-Status: **plan only, nothing built.** Covers BRD §9 modules 2, 3, 4, 8, the Phase 4 list in
-BRD §14, and the Phase 1 gaps that M1 never picked up (item management, user/office directory).
+Status: **in progress.** Tickets 1–4 shipped (item management, office/actor directory, reasoned
+stock adjustment, settings surface). Covers BRD §9 modules 2, 3, 4, 8, the Phase 4 list in BRD
+§14, and the Phase 1 gaps that M1 never picked up (item management, user/office directory).
 
 ## Intent
 
@@ -32,12 +33,24 @@ One settings surface, persisted like the demo actor, with the spec default until
 | Q-04 `procurementModule` | off — **answered: record purchases only** | Purchase record with item, quantity, date, reference; no suppliers |
 | Q-05 `employeeConsumption` | off — **answered: item-level only** | Not built |
 | Q-06 `emergencyRequests` | off — **answered: stays off** | Not built |
-| Q-07 `stockCounts` | off | Count sessions feeding discrepancy resolution |
-| Q-08 `packConversions` | off | Pack/box quantities converted to units |
+| Q-07 `stockCounts` | off — **answered: in scope** | Count sessions feeding discrepancy resolution |
+| Q-08 `packConversions` | off — **answered: out of scope** | Not built; one unit per item, pack size is descriptive |
 
-Q-01 is already implemented end to end and only needs the toggle surfaced. Q-04 ships as purchase
-records. Q-07 and Q-08 remain unbuilt and unanswered. Q-02, Q-03, Q-05, Q-06 are answered "off" and
-are not built.
+Q-01 ships in ticket 4 (the settings surface below). Q-04 ships as purchase records. Q-07 is now
+in scope and ships with ticket 7; Q-08 is answered "out of scope" and its ticket is dropped.
+Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
+
+### Settings surface (ticket 4)
+
+- Route `/settings`, header link "Settings". Only a System Administrator sees the controls; the
+  same demo-actor gate as the catalog, not access control.
+- Choices persist in `localStorage` under `stationery.settings.v1` and seed from the defaults
+  above. "Reset demo data" restores them.
+- Q-01 is live: the saved value seeds branch views, so a branch receipt posts a balance and a
+  ledger row only when it is on. A `stock=on` or `stock=off` URL param still overrides the saved
+  default for that view, which keeps drilled report links stable.
+- Q-04 and Q-07 appear as disabled toggles with a "not built yet" note until tickets 6 and 7
+  land. Answered-off and out-of-scope questions are listed read-only with their one-line effect.
 
 ## Other advanced items
 
@@ -59,18 +72,18 @@ are not built.
 
 ## Proposed tickets
 
-| Order | Ticket | Depends on |
-|---|---|---|
-| 1 | `feat: item management with category and stock policy fields` | — |
-| 2 | `feat: read-only office and actor directory screens` | — |
-| 3 | `feat: stock adjustment with reason and before/after audit` | 1 |
-| 4 | `feat: settings surface for policy toggles` | — |
-| 5 | `feat: branch stock tracking toggle end to end` | 4 |
-| 6 | `feat: purchase records for central stock (Q-04)` | 4 |
-| 7 | `feat: stock count sessions (Q-07)` | 3 |
-| 8 | `feat: pack conversions (Q-08)` | 1 |
-| 9 | `feat: email notification adapter (mock)` | — |
-| 10 | `feat: consumption forecast line` | M3 consumption report |
+| Order | Ticket | Depends on | Status |
+|---|---|---|---|
+| 1 | `feat: item management with category and stock policy fields` | — | shipped #88 |
+| 2 | `feat: read-only office and actor directory screens` | — | shipped #90 |
+| 3 | `feat: stock adjustment with reason and before/after audit` | 1 | shipped #92 |
+| 4 | `feat: settings surface for policy toggles` | — | shipped #96 |
+| 5 | `feat: branch stock tracking toggle end to end` | 4 | shipped with #96 |
+| 6 | `feat: purchase records for central stock (Q-04)` | 4 | open |
+| 7 | `feat: stock count sessions (Q-07)` | 3 | open — Q-07 answered yes |
+| 8 | `feat: pack conversions (Q-08)` | 1 | dropped — Q-08 answered no |
+| 9 | `feat: email notification adapter (mock)` | — | open |
+| 10 | `feat: consumption forecast line` | M3 consumption report | open |
 
 ## Decisions taken (2026-12-10)
 
@@ -87,9 +100,9 @@ are not built.
 
 ## Acceptance
 
-- [ ] Items can be created, edited, deactivated; deactivated items cannot enter a new draft but
+- [x] Items can be created, edited, deactivated; deactivated items cannot enter a new draft but
       existing lines stay shippable (already the rule in `request-workflow.md` §12).
-- [ ] Every toggle defaults to the documented value and states its effect in one sentence.
-- [ ] Adjustments are reasoned, audited, and never delete ledger history.
-- [ ] Each shipped toggle has a spec section and tests for on and off.
-- [ ] `npm run verify` passes.
+- [x] Every toggle defaults to the documented value and states its effect in one sentence.
+- [x] Adjustments are reasoned, audited, and never delete ledger history.
+- [x] Each shipped toggle has a spec section and tests for on and off.
+- [x] `npm run verify` passes.

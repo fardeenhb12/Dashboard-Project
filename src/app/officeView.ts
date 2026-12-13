@@ -1,8 +1,15 @@
 import type { IndicatorId } from "../domain/dashboard";
 import type { OfficeContext } from "../domain/officeDashboard";
 import { resolveOfficeContext } from "../data/offices";
+import { readPolicySettings } from "../data/settingsStore";
 import type { DashboardFilters } from "./dashboardFilters";
 import type { DashboardRoute } from "./listRoutes";
+
+/** The URL wins per view; otherwise the Q-01 setting decides the default. */
+export function stockTrackingFromParams(params: URLSearchParams): boolean {
+  const stock = params.get("stock");
+  return stock === null ? readPolicySettings().branchStockTracking : stock === "on";
+}
 
 export function contextFromLocation(
   pathname: string,
@@ -18,7 +25,7 @@ export function contextFromLocation(
           ? null
           : params.get("role");
   if (role !== "zone" && role !== "branch") return null;
-  return resolveOfficeContext(role, params.get("office"), params.get("stock") === "on");
+  return resolveOfficeContext(role, params.get("office"), stockTrackingFromParams(params));
 }
 
 function contextParams(

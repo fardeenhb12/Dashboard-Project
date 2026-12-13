@@ -11,6 +11,7 @@ const NAV = [
   { href: "/reports", label: "Reports" },
   { href: "/transfers", label: "Transfers" },
   { href: "/ledger", label: "Ledger" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function AppHeader() {
