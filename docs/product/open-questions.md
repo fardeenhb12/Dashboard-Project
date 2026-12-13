@@ -23,9 +23,11 @@ hard-coded assumption. A spec that depends on one names the toggle.
 | 2026-12-10 | Q-04 | Record purchases only (item, quantity, date, reference); no suppliers or purchase orders |
 | 2026-12-10 | Q-05 | Item-level only; no issue-to-person or department step |
 | 2026-12-10 | Q-06 | No emergency lane; one request flow for everything |
+| 2026-12-13 | Q-07 | In scope: periodic count sessions with a variance report, feeding discrepancy resolution (`stockCounts`); ticket 7 builds it |
+| 2026-12-13 | Q-08 | Out of scope: one unit per item; pack size stays descriptive metadata only (`packConversions` stays off) |
 
-Q-01, Q-07, and Q-08 remain open. Q-01 already ships as a toggle
-(`branchStockTracking`); Q-07 and Q-08 are not built.
+Q-01 remains open and already ships as a toggle (`branchStockTracking`). Every
+other question is answered.
 
 ## Rules
 
