@@ -73,6 +73,15 @@ export interface ConsumptionRow {
   quantity: number;
 }
 
+export interface ConsumptionForecastRow {
+  officeId: string;
+  itemId: string;
+  months: Array<{ month: string; quantity: number }>;
+  average: number;
+  nextMonth: string;
+  forecast: number;
+}
+
 export interface AdjustmentReportRow {
   entry: StockLedgerEntry;
 }
@@ -296,6 +305,59 @@ export function consumptionReport(
       left.officeId.localeCompare(right.officeId) ||
       left.itemId.localeCompare(right.itemId),
   );
+}
+
+/** Next calendar month for a `YYYY-MM` string. */
+function nextMonthOf(month: string): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 7);
+}
+
+/**
+ * Simple moving average over the last `window` months of received quantities,
+ * per office and item. The forecast is the average rounded to whole units; no
+ * model, no seasonality (BRD Phase 4).
+ */
+export function consumptionForecast(
+  requests: StockRequest[],
+  filters: ReportFilters = {},
+  window = 3,
+): ConsumptionForecastRow[] {
+  const grouped = new Map<
+    string,
+    { officeId: string; itemId: string; months: Map<string, number> }
+  >();
+  for (const row of consumptionReport(requests, filters)) {
+    const key = `${row.officeId}|${row.itemId}`;
+    const group =
+      grouped.get(key) ??
+      { officeId: row.officeId, itemId: row.itemId, months: new Map<string, number>() };
+    group.months.set(row.month, (group.months.get(row.month) ?? 0) + row.quantity);
+    grouped.set(key, group);
+  }
+
+  return [...grouped.values()]
+    .map((group) => {
+      const months = [...group.months.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .slice(-window)
+        .map(([month, quantity]) => ({ month, quantity }));
+      const total = months.reduce((sum, month) => sum + month.quantity, 0);
+      const average = Math.round((total / months.length) * 10) / 10;
+      return {
+        officeId: group.officeId,
+        itemId: group.itemId,
+        months,
+        average,
+        nextMonth: nextMonthOf(months[months.length - 1].month),
+        forecast: Math.round(average),
+      };
+    })
+    .sort(
+      (left, right) =>
+        left.officeId.localeCompare(right.officeId) ||
+        left.itemId.localeCompare(right.itemId),
+    );
 }
 
 export function adjustmentReport(

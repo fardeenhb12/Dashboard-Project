@@ -57,3 +57,13 @@ test("filters write to the URL", async () => {
     expect(window.location.search).toContain("category=Office+consumables"),
   );
 });
+
+test("the consumption report draws the moving-average reference line", () => {
+  resetLocation("/reports?report=consumption");
+  render(<ReportsPage />);
+
+  expect(screen.getByText(/dashed line is the/)).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("article", { name: /Forecast for/ }).length,
+  ).toBeGreaterThan(0);
+});

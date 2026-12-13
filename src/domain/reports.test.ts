@@ -4,6 +4,7 @@ import type { OfficeStockBalance, StockRequest } from "./request";
 import {
   adjustmentReport,
   auditReport,
+  consumptionForecast,
   consumptionReport,
   distributionReport,
   inventoryReport,
@@ -93,6 +94,15 @@ function request(overrides: Partial<StockRequest> = {}): StockRequest {
   };
 }
 
+function consumed(quantity: number, month: string, overrides: Partial<StockRequest> = {}): StockRequest {
+  const base = request(overrides);
+  return {
+    ...base,
+    dispatchedAt: `${month}-05T00:00:00.000Z`,
+    lines: base.lines.map((line) => ({ ...line, receivedQuantity: quantity })),
+  };
+}
+
 describe("inventory reports", () => {
   test("rows carry the low flag and filter by category and office", () => {
     const all = inventoryReport(BALANCES, ITEMS);
@@ -155,6 +165,46 @@ describe("request reports", () => {
     expect(consumptionReport([request()], {})).toEqual([
       { month: "2026-12", officeId: "branch-south-1", itemId: "item-paper", quantity: 10 },
     ]);
+  });
+
+  test("consumption forecast averages the window and names the next month", () => {
+    const requests = [
+      consumed(6, "2026-10"),
+      consumed(12, "2026-11"),
+      consumed(3, "2026-12"),
+    ];
+    expect(consumptionForecast(requests, {})).toEqual([
+      {
+        officeId: "branch-south-1",
+        itemId: "item-paper",
+        months: [
+          { month: "2026-10", quantity: 6 },
+          { month: "2026-11", quantity: 12 },
+          { month: "2026-12", quantity: 3 },
+        ],
+        average: 7,
+        nextMonth: "2027-01",
+        forecast: 7,
+      },
+    ]);
+  });
+
+  test("the forecast keeps only the most recent months", () => {
+    const requests = [consumed(100, "2026-09"), consumed(6, "2026-10"), consumed(12, "2026-11")];
+
+    expect(consumptionForecast(requests, {}, 2)[0]).toMatchObject({
+      months: [
+        { month: "2026-10", quantity: 6 },
+        { month: "2026-11", quantity: 12 },
+      ],
+      average: 9,
+      nextMonth: "2026-12",
+      forecast: 9,
+    });
+  });
+
+  test("no consumption means no forecast", () => {
+    expect(consumptionForecast([request({ dispatchedAt: null })], {})).toEqual([]);
   });
 });
 

@@ -703,6 +703,63 @@ a {
   margin-bottom: 1rem;
 }
 
+.forecast-list {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.forecast-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  background: var(--surface-muted);
+}
+
+.forecast-card h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.forecast-chart {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  height: 7rem;
+  margin-top: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.forecast-bar {
+  position: relative;
+  flex: 1;
+  min-height: 2px;
+  background: var(--accent-soft);
+  border-top: 2px solid var(--accent);
+  border-radius: 3px 3px 0 0;
+}
+
+.forecast-bar span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1.15rem;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.forecast-reference {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed var(--accent-strong);
+  z-index: 1;
+}
+
 @media print {
   .app-header,
   .demo-bar,
@@ -719,5 +776,9 @@ a {
   .panel {
     border: 0;
     box-shadow: none;
+  }
+
+  .forecast-reference {
+    border-top-color: var(--text);
   }
 }
