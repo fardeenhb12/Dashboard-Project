@@ -24,6 +24,7 @@ import {
   type StockRequest,
 } from "../domain/request";
 import type { StockLedgerEntry } from "../domain/ledger";
+import type { PurchaseInput, PurchaseRecord } from "../domain/purchase";
 import { createCatalogStore } from "./catalogStore";
 import { OFFICES } from "./offices";
 import { createRequestFixture } from "./requestFixture";
@@ -88,6 +89,8 @@ export interface RequestStore {
   listBalances(officeId?: string): OfficeStockBalance[];
   /** FR-11: reasoned adjustment that appends one ledger row with before/after values. */
   adjustStock(actor: Actor, input: StockAdjustmentInput): CommandResult<StockLedgerEntry>;
+  /** Q-04: a received purchase posts central stock and a ledger row. */
+  recordPurchase(actor: Actor, input: PurchaseInput): CommandResult<PurchaseRecord>;
   /** Requests the actor's office may see; everything else reads as not-found. */
   listVisibleRequests(actor: Actor): StockRequest[];
   getVisibleRequest(actor: Actor, id: string): StockRequest | null;
@@ -310,7 +313,8 @@ function isSnapshotShape(value: unknown): value is RequestStoreSnapshot {
     Array.isArray(candidate.balances) &&
     typeof candidate.nextReferenceSeq === "number" &&
     (candidate.ledger === undefined || Array.isArray(candidate.ledger)) &&
-    (candidate.operations === undefined || Array.isArray(candidate.operations))
+    (candidate.operations === undefined || Array.isArray(candidate.operations)) &&
+    (candidate.purchases === undefined || Array.isArray(candidate.purchases))
   );
 }
 
@@ -329,6 +333,7 @@ function loadOrSeed(
             ...parsed,
             ledger: parsed.ledger ?? [],
             operations: parsed.operations ?? [],
+            purchases: parsed.purchases ?? [],
           };
           assertStoreInvariants(snapshot.requests, snapshot.balances);
           return snapshot;
@@ -1594,6 +1599,83 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ledger: [...state.ledger, entry],
       });
       return { ok: true, data: structuredClone(entry) };
+    },
+    recordPurchase(actor, input) {
+      if (actor.role !== "admin_inv_manager") {
+        return { ok: false, code: "forbidden_role" };
+      }
+      const item = createCatalogStore({ now }).get(input.itemId);
+      if (item === null || !item.active) return { ok: false, code: "not_found" };
+      if (!Number.isInteger(input.quantity) || input.quantity <= 0) {
+        return { ok: false, code: "quantity_out_of_range" };
+      }
+      const reference = input.reference.trim();
+      if (reference === "") return { ok: false, code: "reference_required" };
+      const purchasedOn = input.purchasedOn.trim();
+      const purchasedAt = Date.parse(purchasedOn);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(purchasedOn) ||
+        Number.isNaN(purchasedAt) ||
+        new Date(purchasedAt).toISOString().slice(0, 10) !== purchasedOn ||
+        purchasedAt > now().getTime()
+      ) {
+        return { ok: false, code: "date_invalid" };
+      }
+
+      const officeId = "admin";
+      const balances = state.balances.map((row) => ({ ...row }));
+      let balance = balances.find(
+        (row) => row.officeId === officeId && row.itemId === input.itemId,
+      );
+      if (!balance) {
+        balance = {
+          officeId,
+          itemId: input.itemId,
+          available: 0,
+          reserved: 0,
+          dispatched: 0,
+          damaged: 0,
+        };
+        balances.push(balance);
+      }
+      const before = balance.available;
+      const after = before + input.quantity;
+      balance.available = after;
+
+      const at = now().toISOString();
+      const purchase: PurchaseRecord = {
+        id: newId("purchase"),
+        officeId,
+        itemId: input.itemId,
+        quantity: input.quantity,
+        purchasedOn,
+        reference,
+        actorId: actor.id,
+        at,
+        before,
+        after,
+      };
+      const entry: StockLedgerEntry = {
+        id: newId("ledger"),
+        officeId,
+        itemId: input.itemId,
+        requestId: "",
+        lineId: "",
+        kind: "purchase",
+        quantity: input.quantity,
+        actorId: actor.id,
+        at,
+        reason: reference,
+        before,
+        after,
+      };
+      commit({
+        ...state,
+        balances,
+        ledger: [...state.ledger, entry],
+        purchases: [...state.purchases, purchase],
+      });
+      return { ok: true, data: structuredClone(purchase) };
     },
     reset() {
       const fresh = createRequestFixture(now());
