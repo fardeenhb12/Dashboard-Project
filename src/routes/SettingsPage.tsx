@@ -18,7 +18,7 @@ export function SettingsPage() {
   const [settings, setSettings] = useState(() => store.get());
 
   function setToggle(
-    key: "branchStockTracking" | "stockCounts",
+    key: "branchStockTracking" | "stockCounts" | "emailNotifications",
     value: boolean,
   ): void {
     setSettings(store.set(key, value));
@@ -80,6 +80,22 @@ export function SettingsPage() {
             <span className="empty-state">
               On: completing a count posts a reasoned adjustment for every variance.
               Off: counts cannot be recorded.
+            </span>
+          </label>
+          <label className="filter-field">
+            <span>
+              <input
+                type="checkbox"
+                checked={settings.emailNotifications}
+                onChange={(event) =>
+                  setToggle("emailNotifications", event.target.checked)
+                }
+              />{" "}
+              Email notifications (mock)
+            </span>
+            <span className="empty-state">
+              On: every in-app notice is also sent through the mock transport and
+              listed on the Notices screen. Off: in-app notices only.
             </span>
           </label>
         </div>

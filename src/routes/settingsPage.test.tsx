@@ -35,7 +35,38 @@ test("the Q-01 toggle states its effect and persists", () => {
   expect(toggle).toBeChecked();
   expect(
     JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
-  ).toEqual({ settings: { branchStockTracking: true, stockCounts: false } });
+  ).toEqual({
+    settings: {
+      branchStockTracking: true,
+      stockCounts: false,
+      emailNotifications: false,
+    },
+  });
+});
+
+test("the email toggle is live and states its effect", () => {
+  window.localStorage.setItem("stationery.demoActor.v1", SYS_ADMIN);
+  resetLocation("/settings");
+  render(<App />);
+
+  const toggle = screen.getByRole("checkbox", { name: /Email notifications/ });
+  expect(toggle).not.toBeChecked();
+  expect(
+    screen.getByText(/On: every in-app notice is also sent through the mock transport/),
+  ).toBeInTheDocument();
+
+  fireEvent.click(toggle);
+
+  expect(toggle).toBeChecked();
+  expect(
+    JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
+  ).toEqual({
+    settings: {
+      branchStockTracking: false,
+      stockCounts: false,
+      emailNotifications: true,
+    },
+  });
 });
 
 test("the Q-07 stock-count toggle is live and states its effect", () => {
@@ -54,7 +85,13 @@ test("the Q-07 stock-count toggle is live and states its effect", () => {
   expect(toggle).toBeChecked();
   expect(
     JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
-  ).toEqual({ settings: { branchStockTracking: false, stockCounts: true } });
+  ).toEqual({
+    settings: {
+      branchStockTracking: false,
+      stockCounts: true,
+      emailNotifications: false,
+    },
+  });
 });
 
 test("decided policies name their effect", () => {

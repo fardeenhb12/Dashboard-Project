@@ -9,11 +9,13 @@ export const DEFAULT_SETTINGS_STORAGE_KEY = "stationery.settings.v1";
 export interface PolicySettings {
   branchStockTracking: boolean;
   stockCounts: boolean;
+  emailNotifications: boolean;
 }
 
 export const DEFAULT_POLICY_SETTINGS: PolicySettings = {
   branchStockTracking: false,
   stockCounts: false,
+  emailNotifications: false,
 };
 
 export type PolicyToggle = keyof PolicySettings;
@@ -56,6 +58,10 @@ function merge(stored: Partial<PolicySettings> | null): PolicySettings {
       typeof stored?.stockCounts === "boolean"
         ? stored.stockCounts
         : DEFAULT_POLICY_SETTINGS.stockCounts,
+    emailNotifications:
+      typeof stored?.emailNotifications === "boolean"
+        ? stored.emailNotifications
+        : DEFAULT_POLICY_SETTINGS.emailNotifications,
   };
 }
 
