@@ -39,15 +39,20 @@ npm run dev
 `eslint.config.js`, `tsconfig*.json`, `vite.config.*`, `vitest.config.*`.
 
 A PR touching any of them fails the `guard` check until the `human-approved`
-label is added. `CODEOWNERS` notifies the human; it does not gate, because
+label is added. The human owns that decision. An agent adds the label only when
+the human explicitly asks in that session and names the PR, and the agent
+records the ask in the PR under "Decisions". Without an ask, the agent asks the
+human rather than adding the label or leaving the PR silently blocked.
+`CODEOWNERS` notifies the human; it does not gate, because
 GitHub does not allow self-approval on a single account. The `pull_request`
 trigger only completes; the decision runs from the default branch on
 `workflow_run`, so a PR cannot rewrite the check that evaluates it.
 
 ## Merge rule
 
-The PR author merges after green checks. The human merges only protected-path
-PRs, which they mark with `human-approved`.
+The PR author merges after green checks. The human approves protected-path PRs
+with `human-approved`; if they ask an agent to add it for a named PR, that ask
+covers only that PR.
 
 ## Agent notes
 
