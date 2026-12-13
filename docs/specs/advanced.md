@@ -27,7 +27,7 @@ One settings surface, persisted like the demo actor, with the spec default until
 
 | Toggle | Default | M4 behaviour when on |
 |---|---|---|
-| Q-01 `branchStockTracking` | off | Branch receipt posts a branch balance and ledger row (already modelled) |
+| Q-01 `branchStockTracking` | on — **answered: branches track stock** | Branch receipt posts a branch balance and ledger row; the toggle can switch it off |
 | Q-02 `managerApprovalRequired` | off — **answered: stays off** | Not built; managers decide directly |
 | Q-03 allocation quota | unset — **answered: per-request** | Not built; no quota |
 | Q-04 `procurementModule` | off — **answered: record purchases only** | Purchase record with item, quantity, date, reference; no suppliers |
@@ -36,9 +36,10 @@ One settings surface, persisted like the demo actor, with the spec default until
 | Q-07 `stockCounts` | off — **answered: in scope** | Count sessions feeding discrepancy resolution (ticket 7) |
 | Q-08 `packConversions` | off — **answered: out of scope** | Not built; one unit per item, pack size is descriptive |
 
-Q-01 ships in ticket 4 (the settings surface below). Q-04 ships as purchase records (ticket 6).
-Q-07 ships as stock counts (ticket 7), still behind its default-off toggle. Q-08 is answered "out of
-scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
+Q-01 is answered (branches track stock) and defaults on; the settings toggle can
+switch it off. Q-04 ships as purchase records (ticket 6). Q-07 ships as stock counts
+(ticket 7), still behind its default-off toggle. Q-08 is answered "out of scope" and
+its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
 
 ### Settings surface (ticket 4)
 
@@ -46,9 +47,9 @@ scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and 
   same demo-actor gate as the catalog, not access control.
 - Choices persist in `localStorage` under `stationery.settings.v1` and seed from the defaults
   above. "Reset demo data" restores them.
-- Q-01 is live: the saved value seeds branch views, so a branch receipt posts a balance and a
-  ledger row only when it is on. A `stock=on` or `stock=off` URL param still overrides the saved
-  default for that view, which keeps drilled report links stable.
+- Q-01 is live and defaults on: the saved value seeds branch views, so a branch receipt posts a
+  balance and a ledger row unless the toggle is switched off. A `stock=on` or `stock=off` URL param
+  still overrides the saved default for that view, which keeps drilled report links stable.
 - Q-07 is live too: it gates the stock-counts screen, and the settings page is the only place to
   switch counts on. Email notifications have their own toggle (ticket 9), default off. Answered,
   decided, and out-of-scope questions are listed read-only with their one-line effect, including

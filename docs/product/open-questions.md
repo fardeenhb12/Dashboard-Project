@@ -5,7 +5,7 @@ hard-coded assumption. A spec that depends on one names the toggle.
 
 | ID | Question | Why it changes the UI | Default until answered | Owner |
 |---|---|---|---|---|
-| Q-01 | Do branch offices track their own physical stock, or only record receipts? | Adds or removes a branch inventory screen, and changes the branch dashboard indicators | Off — branches record receipts only; flag `branchStockTracking` | Fardeen |
+| Q-01 | Do branch offices track their own physical stock, or only record receipts? | Adds or removes a branch inventory screen, and changes the branch dashboard indicators | On — branches track stock; flag `branchStockTracking` | Fardeen |
 | Q-02 | Does every request need manager approval, or can inventory officers approve directly? | Changes the approval queue, role visibility, and status transitions | Inventory officer approves; flag `managerApprovalRequired` | Fardeen |
 | Q-03 | Allocation by monthly quota, predefined limits, or per-request? | Changes the request form (remaining quota shown) and the approval screen | Per-request; quota UI hidden until configured | Fardeen |
 | Q-04 | Is procurement and supplier management in scope, or only recording received stock? | Adds supplier and purchase-order screens, or a single receiving form | Record-only; flag `procurementModule` | Fardeen |
@@ -23,11 +23,12 @@ hard-coded assumption. A spec that depends on one names the toggle.
 | 2026-12-10 | Q-04 | Record purchases only (item, quantity, date, reference); no suppliers or purchase orders |
 | 2026-12-10 | Q-05 | Item-level only; no issue-to-person or department step |
 | 2026-12-10 | Q-06 | No emergency lane; one request flow for everything |
-| 2026-12-13 | Q-07 | In scope: periodic count sessions with a variance report, feeding discrepancy resolution (`stockCounts`); ticket 7 builds it |
+| 2026-12-13 | Q-07 | In scope: periodic count sessions with a variance report, feeding discrepancy resolution (`stockCounts`); shipped in ticket 7 (#100) |
 | 2026-12-13 | Q-08 | Out of scope: one unit per item; pack size stays descriptive metadata only (`packConversions` stays off) |
+| 2026-12-14 | Q-01 | Branches track their own physical stock; `branchStockTracking` defaults on and the toggle can switch it off per demo |
 
-Q-01 remains open and already ships as a toggle (`branchStockTracking`). Every
-other question is answered.
+Every question is answered. Q-01 ships as the `branchStockTracking` toggle, on by
+default.
 
 ## Rules
 

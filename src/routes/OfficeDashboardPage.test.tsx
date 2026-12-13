@@ -65,8 +65,8 @@ describe("office dashboards", () => {
     ).toBeTruthy();
   });
 
-  test("Branch hides all stock surfaces by default and shows request statuses and its parent", async () => {
-    renderOffice("/branch?office=branch-south-1");
+  test("Branch with stock tracking off hides all stock surfaces and shows request statuses and its parent", async () => {
+    renderOffice("/branch?office=branch-south-1&stock=off");
     expect(
       await screen.findByRole("link", { name: /^My pending requests/ }),
     ).toHaveTextContent("2");
@@ -96,8 +96,11 @@ describe("office dashboards", () => {
   });
 
   test("branch-stock demo toggle adds only local balances and ledger and persists through drills", async () => {
-    renderOffice("/branch?office=branch-north-1");
+    renderOffice("/branch?office=branch-north-1&stock=off");
     await screen.findByRole("link", { name: /^My pending requests/ });
+    expect(
+      screen.queryByRole("link", { name: /^Available stock/ }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Track branch stock (demo)"));
     expect(
       await screen.findByRole("link", { name: /^Available stock/ }),
@@ -227,7 +230,7 @@ describe("office dashboards", () => {
   });
 
   test("pending initial load shows four Branch skeletons and loading copy, not empty claims", () => {
-    renderOffice("/branch", { getSnapshot: () => new Promise(() => {}) });
+    renderOffice("/branch?stock=off", { getSnapshot: () => new Promise(() => {}) });
     expect(screen.getByRole("list", { name: "Key indicators" })).toHaveAttribute(
       "aria-busy",
       "true",
@@ -375,7 +378,7 @@ describe("office dashboards", () => {
   });
 
   test("stock-off deep linked placeholder exposes no balance and returns stock-off", () => {
-    renderOffice("/inventory?role=branch&office=branch-south-2");
+    renderOffice("/inventory?role=branch&office=branch-south-2&stock=off");
     expect(screen.getByText(/Branch stock tracking is off/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to dashboard" })).toHaveAttribute(
       "href",
