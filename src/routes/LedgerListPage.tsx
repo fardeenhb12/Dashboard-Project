@@ -14,6 +14,7 @@ const KIND_LABEL: Record<string, string> = {
   dispatch: "Dispatch",
   receipt: "Receipt",
   adjustment: "Adjustment",
+  purchase: "Purchase",
 };
 
 export function LedgerListPage() {

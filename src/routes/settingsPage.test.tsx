@@ -44,9 +44,8 @@ test("unbuilt toggles are visible but disabled", () => {
   render(<App />);
 
   const policies = screen.getByRole("region", { name: "Policy toggles" });
-  expect(within(policies).getByRole("checkbox", { name: /Q-04/ })).toBeDisabled();
   expect(within(policies).getByRole("checkbox", { name: /Q-07/ })).toBeDisabled();
-  expect(within(policies).getAllByText(/Not built yet/)).toHaveLength(2);
+  expect(within(policies).getAllByText(/Not built yet/)).toHaveLength(1);
 });
 
 test("decided policies name their effect", () => {

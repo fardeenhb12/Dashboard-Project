@@ -68,13 +68,6 @@ export function SettingsPage() {
           </label>
           {[
             {
-              id: "Q-04",
-              label: "Q-04 · Procurement records",
-              effect:
-                "On: purchases are recorded against central stock. Off: no purchase records.",
-              note: "Not built yet — lands with the purchase-records ticket.",
-            },
-            {
               id: "Q-07",
               label: "Q-07 · Stock counts",
               effect:

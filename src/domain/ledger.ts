@@ -2,7 +2,13 @@
 // Reservations are not movements, but they are recorded so the audit trail
 // explains every change to available and reserved quantities.
 
-export type LedgerEntryKind = "reserve" | "release" | "dispatch" | "receipt" | "adjustment";
+export type LedgerEntryKind =
+  | "reserve"
+  | "release"
+  | "dispatch"
+  | "receipt"
+  | "adjustment"
+  | "purchase";
 
 export interface StockLedgerEntry {
   id: string;
