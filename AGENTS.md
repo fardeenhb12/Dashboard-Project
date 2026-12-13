@@ -48,7 +48,10 @@ agent cannot recover.
 
 - Push to `main`. It is protected and will reject you.
 - Force-push any branch.
-- Add the `human-approved` label. Only the human adds it.
+- Add the `human-approved` label on your own judgment. Add it only when the human explicitly asks
+  in this session and names the PR; the ask covers that PR only, never a future one. Without that
+  ask, ask the human instead of adding the label or leaving the PR silently blocked, and record
+  the ask in the PR under "Decisions".
 - Commit secrets, tokens, `.env` files, or real office data.
 - Skip `npm run verify` or paste output you did not run.
 - Edit `.agents/skills/**` or `.agent/skills/**`. They are vendored tooling.
