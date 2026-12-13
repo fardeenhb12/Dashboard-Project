@@ -15,4 +15,7 @@ export interface StockLedgerEntry {
   actorId: string;
   at: string;
   reason: string | null;
+  /** Available balance immediately before and after a manual adjustment. */
+  before?: number;
+  after?: number;
 }
