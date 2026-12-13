@@ -68,7 +68,9 @@ export function DashboardPage({
           setLoadState((prev) => ({
             key: requestKey,
             snapshot:
-              prev !== null && searchOf(prev.key) === search ? prev.snapshot : null,
+              prev !== null && searchOf(prev.key) === searchOf(requestKey)
+                ? prev.snapshot
+                : null,
             error: "Could not load the dashboard.",
           }));
         }
