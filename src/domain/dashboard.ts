@@ -58,6 +58,19 @@ export interface ItemRow {
 export type RequestStatus =
   "Submitted" | "Under Review" | "Approved" | "Partially Approved" | "Dispatched";
 
+export const PIPELINE_STAGE_ORDER: readonly RequestStatus[] = [
+  "Submitted",
+  "Under Review",
+  "Approved",
+  "Partially Approved",
+  "Dispatched",
+];
+
+export interface PipelineStage {
+  status: RequestStatus;
+  count: number;
+}
+
 export interface RequestRow {
   id: string;
   reference: string;
@@ -95,6 +108,7 @@ export interface DashboardSnapshot {
   zoneFilter: ZoneFilter;
   dateRange: { from: string; to: string; days: number };
   indicators: IndicatorResult[];
+  pipeline: PipelineStage[];
   recentTransactions: TransactionRow[];
   attention: { lowStock: ItemRow[]; pending: RequestRow[] };
 }

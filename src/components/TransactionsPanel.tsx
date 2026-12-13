@@ -80,7 +80,10 @@ export function TransactionsPanel({
                   </td>
                   <td className="col-zone">{zoneName(row.zoneId)}</td>
                   <td className="col-quantity">
-                    {row.quantity}
+                    <span className={`qty qty-${row.direction}`}>
+                      {row.direction === "in" ? "+" : row.direction === "out" ? "−" : "±"}
+                      {row.quantity}
+                    </span>
                     <span className="cell-detail">{row.direction}</span>
                   </td>
                   <td className="col-direction">{row.direction}</td>

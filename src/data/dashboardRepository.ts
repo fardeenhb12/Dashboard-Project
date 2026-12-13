@@ -7,11 +7,13 @@ import type {
   IndicatorResult,
   IndicatorValue,
   ItemRow,
+  PipelineStage,
   RequestRow,
   TransactionRow,
   TransferRow,
   ZoneFilter,
 } from "../domain/dashboard";
+import { PIPELINE_STAGE_ORDER } from "../domain/dashboard";
 import { createDashboardFixture, type DashboardScenario } from "./dashboardFixture";
 import { DAY_MS, MINUTE_MS } from "./time";
 
@@ -137,11 +139,19 @@ function buildSnapshot(
     failIndicatorId === id ? { id, error: `Mock failure for ${id}` } : values[id],
   );
 
+  const pipeline: PipelineStage[] = PIPELINE_STAGE_ORDER.map((status) => ({
+    status,
+    count: fixture.requests.filter(
+      (request) => request.status === status && inZone(request.zoneId, query.zone),
+    ).length,
+  }));
+
   return {
     generatedAt: new Date(now.getTime() - staleMinutes * MINUTE_MS).toISOString(),
     zoneFilter: query.zone,
     dateRange: { from: query.from, to: query.to, days: query.rangeDays },
     indicators,
+    pipeline,
     recentTransactions: recentTransactions(fixture.transactions, query),
     attention: {
       lowStock: sortLowStock(lowStockItems).slice(0, 5),

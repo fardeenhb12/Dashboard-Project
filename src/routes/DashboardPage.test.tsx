@@ -54,6 +54,18 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  test("renders the request pipeline module", async () => {
+    renderDashboard();
+
+    expect(
+      await screen.findByRole("heading", { name: "Request pipeline" }),
+    ).toBeInTheDocument();
+    const stages = screen.getByRole("list", { name: "Requests by stage" });
+    expect(within(stages).getAllByRole("listitem")).toHaveLength(5);
+    expect(stages).toHaveTextContent("Submitted");
+    expect(stages).toHaveTextContent("Dispatched");
+  });
+
   test("the attention rail precedes the transactions panel in the DOM", async () => {
     renderDashboard();
     await screen.findByRole("link", { name: /^Total items/ });

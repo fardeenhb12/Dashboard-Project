@@ -101,10 +101,12 @@ export default function App({
       </main>
     );
   return (
-    <>
+    <div className="app-frame">
       <AppHeader />
-      <DemoNavigation />
-      {page}
-    </>
+      <div className="app-main">
+        <DemoNavigation />
+        {page}
+      </div>
+    </div>
   );
 }
