@@ -1,9 +1,9 @@
 # M4 Advanced: catalog, stock control, policies, and configuration
 
-Status: **in progress.** Tickets 1–7 shipped (item management, office/actor directory, reasoned
-stock adjustment, settings surface, purchase records, stock counts; ticket 5 folded into 4).
-Covers BRD §9 modules 2, 3, 4, 8, the Phase 4 list in BRD §14, and the Phase 1 gaps that M1 never
-picked up (item management, user/office directory).
+Status: **in progress.** Tickets 1–7 and 9 shipped (item management, office/actor directory, reasoned
+stock adjustment, settings surface, purchase records, stock counts, mock email adapter; ticket 5
+folded into 4). Covers BRD §9 modules 2, 3, 4, 8, the Phase 4 list in BRD §14, and the Phase 1 gaps
+that M1 never picked up (item management, user/office directory).
 
 ## Intent
 
@@ -51,8 +51,9 @@ scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and 
   ledger row only when it is on. A `stock=on` or `stock=off` URL param still overrides the saved
   default for that view, which keeps drilled report links stable.
 - Q-07 is live too: it gates the stock-counts screen, and the settings page is the only place to
-  switch counts on. Answered, decided, and out-of-scope questions are listed read-only with their
-  one-line effect, including Q-04 now that purchases ship.
+  switch counts on. Email notifications have their own toggle (ticket 9), default off. Answered,
+  decided, and out-of-scope questions are listed read-only with their one-line effect, including
+  Q-04 now that purchases ship.
 
 ### Purchase records (ticket 6, Q-04)
 
@@ -85,6 +86,18 @@ scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and 
   fractional), `count_empty`.
 - Session history lists when, office, items counted, variances, and who counted.
 
+### Email notifications (ticket 9)
+
+- The in-app notices stay the source; `emailFor(notice)` turns one notice into one deterministic
+  message (id, office address, subject, body, time) and `EmailTransport` is the send interface.
+- The demo ships `createMockEmailTransport` only: it collects sends in memory and returns a copy.
+  There is no provider, no persistence, and nothing leaves the browser.
+- Behind an `emailNotifications` setting, default off. When on, the Notices screen offers a "send
+  mock emails" action for the visible notices and lists the resulting outbox with an explicit
+  mock-transport line. When off, it says email is off and sends nothing.
+- The action is user-triggered rather than automatic: the demo has no background sender, and a
+  button makes the simulated delivery visible instead of pretending a provider exists.
+
 ## Other advanced items
 
 - **Procurement records** (Q-04): shipped in ticket 6 as record-only purchases that post central
@@ -92,8 +105,8 @@ scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and 
 - **Demand forecasting** (BRD Phase 4): simple moving average over completed requests per item, no
   ML, shown as a reference line on consumption charts. Depends on M3 consumption data.
 - **Multi-dispatch** (OD-8): answered **no** on 2026-12-10 — one dispatch per request stays.
-- **Email notifications**: an adapter interface behind the existing notices, disabled by default,
-  mock transport only. No provider integration in the demo.
+- **Email notifications**: shipped in ticket 9 as an adapter plus mock transport behind the
+  notices, default off. No provider integration in the demo.
 - **Role administration**: extend the actor directory editor so Sys Admin can add a person and
   assign a role and office; no authentication.
 
@@ -115,7 +128,7 @@ scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and 
 | 6 | `feat: purchase records for central stock (Q-04)` | 4 | shipped #98 |
 | 7 | `feat: stock count sessions (Q-07)` | 3 | shipped #100 |
 | 8 | `feat: pack conversions (Q-08)` | 1 | dropped — Q-08 answered no |
-| 9 | `feat: email notification adapter (mock)` | — | open |
+| 9 | `feat: email notification adapter (mock)` | — | shipped #102 |
 | 10 | `feat: consumption forecast line` | M3 consumption report | open |
 
 ## Decisions taken (2026-12-10)
@@ -146,5 +159,6 @@ Decisions taken 2026-12-13:
 - [x] Adjustments are reasoned, audited, and never delete ledger history.
 - [x] Purchases post central stock, carry a reference, and never rewrite ledger history.
 - [x] Stock counts store a session and post only variances, each reasoned and before/after.
+- [x] Email is an adapter plus mock transport, off by default, and never leaves the browser.
 - [x] Each shipped toggle has a spec section and tests for on and off.
 - [x] `npm run verify` passes.
