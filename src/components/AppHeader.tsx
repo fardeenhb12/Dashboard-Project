@@ -48,6 +48,7 @@ export function AppHeader() {
             </Link>
           ))}
         </nav>
+        <p className="rail-note">Synthetic demo · no real office data</p>
       </div>
     </header>
   );

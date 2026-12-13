@@ -45,6 +45,13 @@ export function AttentionRail({
                       <span className="attention-meta">
                         {item.available} / {item.reorderLevel} {item.unit}
                       </span>
+                      <span
+                        className={`attention-tag attention-tag-${
+                          item.available === 0 ? "critical" : "warning"
+                        }`}
+                      >
+                        {item.available === 0 ? "Stockout" : "Low"}
+                      </span>
                     </Link>
                   </li>
                 ))}

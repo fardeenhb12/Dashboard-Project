@@ -96,7 +96,16 @@ export function IndicatorCard({
       aria-label={accessibleName}
     >
       <span className="indicator-label">{label}</span>
-      <span className={empty ? "indicator-message" : "indicator-value"}>{copy}</span>
+      <span className={empty ? "indicator-message" : "indicator-value"}>
+        {empty ? (
+          copy
+        ) : (
+          <>
+            <span className="indicator-number">{copy}</span>
+            <span className="indicator-unit">{INDICATOR_UNITS[id]}</span>
+          </>
+        )}
+      </span>
       {status && (
         <span className={`indicator-status indicator-status-${result.status}`}>
           <span className="indicator-status-icon" aria-hidden="true">

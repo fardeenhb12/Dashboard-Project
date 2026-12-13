@@ -11,6 +11,7 @@ import { formatLocalTime } from "../app/format";
 import { AttentionRail } from "../components/AttentionRail";
 import { FilterBar } from "../components/FilterBar";
 import { IndicatorGrid } from "../components/IndicatorGrid";
+import { PipelinePanel } from "../components/PipelinePanel";
 import { TransactionsPanel } from "../components/TransactionsPanel";
 import { createMockDashboardRepository } from "../data/dashboardRepository";
 import { MINUTE_MS } from "../data/time";
@@ -149,6 +150,11 @@ export function DashboardPage({
             filters={filters}
             loading={isLoading}
             onRetry={handleRefresh}
+          />
+
+          <PipelinePanel
+            stages={snapshot?.pipeline ?? []}
+            loading={isLoading && snapshot === null}
           />
 
           <div className="dashboard-panels">

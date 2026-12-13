@@ -60,6 +60,8 @@ npx skills@latest add mattpocock/skills -a antigravity
 | Path | What |
 |---|---|
 | `BRD.txt` | Source business requirements |
+| `PRODUCT.md` | Product truth: users, purpose, constraints, principles |
+| `DESIGN.md` | Built design system: tokens, type, components, rules |
 | `docs/product/` | Overview, glossary, open questions |
 | `docs/specs/` | Feature specs |
 | `docs/adr/` | Architecture decisions |

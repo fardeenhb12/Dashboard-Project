@@ -76,6 +76,24 @@ describe("mock dashboard repository", () => {
     expect(asValue(indicator(snapshot, "approvedRequests")).status).toBe("ok");
   });
 
+  test("groups requests into a five-stage pipeline in order", async () => {
+    const snapshot = await repo().getSnapshot(query());
+
+    expect(snapshot.pipeline.map((stage) => stage.status)).toEqual([
+      "Submitted",
+      "Under Review",
+      "Approved",
+      "Partially Approved",
+      "Dispatched",
+    ]);
+    expect(snapshot.pipeline.reduce((sum, stage) => sum + stage.count, 0)).toBe(10);
+    expect(snapshot.pipeline.map((stage) => stage.count)).toEqual([4, 3, 1, 1, 1]);
+    for (const stage of snapshot.pipeline) {
+      expect(Number.isInteger(stage.count)).toBe(true);
+      expect(stage.count).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   test("echoes generatedAt and the requested date range", async () => {
     const from = daysAgo(30);
     const snapshot = await repo().getSnapshot(
