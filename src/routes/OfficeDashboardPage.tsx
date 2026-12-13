@@ -11,6 +11,7 @@ import {
   officeDashboardHref,
   officeIndicatorHref,
   officeIndicatorLabel,
+  stockTrackingFromParams,
 } from "../app/officeView";
 import { FilterBar } from "../components/FilterBar";
 import { IndicatorGrid } from "../components/IndicatorGrid";
@@ -52,7 +53,7 @@ export function OfficeDashboardPage({
   const { search } = useLocation();
   const context = useMemo(() => {
     const params = new URLSearchParams(search);
-    return resolveOfficeContext(role, params.get("office"), params.get("stock") === "on");
+    return resolveOfficeContext(role, params.get("office"), stockTrackingFromParams(params));
   }, [role, search]);
   const filters = useMemo(() => parseFilters(search), [search]);
   const viewKey = officeDashboardHref(context, filters);

@@ -4,6 +4,7 @@
 import { actorById, defaultActorId } from "../data/actors";
 import { createCatalogStore } from "../data/catalogStore";
 import { createRequestStore } from "../data/requestStore";
+import { createSettingsStore } from "../data/settingsStore";
 import type { Actor } from "../domain/access";
 
 export const DEMO_ACTOR_STORAGE_KEY = "stationery.demoActor.v1";
@@ -40,4 +41,5 @@ export function resetDemoData(): void {
   storage()?.removeItem(DEMO_ACTOR_STORAGE_KEY);
   createRequestStore().reset();
   createCatalogStore().reset();
+  createSettingsStore().reset();
 }
