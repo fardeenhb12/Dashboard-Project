@@ -17,9 +17,11 @@ import { OFFICES, officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
 import { isVisible, officeLevelForRole } from "../domain/access";
 import { ITEM_CATEGORIES, type ItemCategory } from "../domain/item";
+import { ConsumptionForecast } from "../components/ConsumptionForecast";
 import {
   adjustmentReport,
   auditReport,
+  consumptionForecast,
   consumptionReport,
   distributionReport,
   inventoryReport,
@@ -412,6 +414,9 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
               </tbody>
             </table>
           </div>
+        )}
+        {view.report === "consumption" && current.rows.length > 0 && (
+          <ConsumptionForecast rows={consumptionForecast(visibleRequests, filters)} />
         )}
         <p className="empty-state">
           <AppLink to="/">Back to dashboard</AppLink>

@@ -1,9 +1,8 @@
 # M4 Advanced: catalog, stock control, policies, and configuration
 
-Status: **in progress.** Tickets 1–7 and 9 shipped (item management, office/actor directory, reasoned
-stock adjustment, settings surface, purchase records, stock counts, mock email adapter; ticket 5
-folded into 4). Covers BRD §9 modules 2, 3, 4, 8, the Phase 4 list in BRD §14, and the Phase 1 gaps
-that M1 never picked up (item management, user/office directory).
+Status: **feature-complete for the demo.** Tickets 1–7, 9, and 10 shipped; ticket 5 folded into 4;
+ticket 8 dropped by the Q-08 answer. Covers BRD §9 modules 2, 3, 4, 8, the Phase 4 list in BRD
+§14, and the Phase 1 gaps that M1 never picked up (item management, user/office directory).
 
 ## Intent
 
@@ -98,12 +97,22 @@ scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and 
 - The action is user-triggered rather than automatic: the demo has no background sender, and a
   button makes the simulated delivery visible instead of pretending a provider exists.
 
+### Consumption forecast (ticket 10)
+
+- `consumptionForecast(requests, filters, window = 3)` builds on the consumption rows: per office
+  and item it keeps the last `window` months of received quantities, averages them, and names the
+  next calendar month.
+- The consumption report renders a mini bar chart per office and item with a dashed reference line
+  at the forecast. The caption states the window and that it is a moving average; there is no ML,
+  seasonality, or reorder automation.
+- Forecast quantities are rounded to whole units, matching every other quantity in the demo.
+
 ## Other advanced items
 
 - **Procurement records** (Q-04): shipped in ticket 6 as record-only purchases that post central
   stock. No suppliers or buying integration.
-- **Demand forecasting** (BRD Phase 4): simple moving average over completed requests per item, no
-  ML, shown as a reference line on consumption charts. Depends on M3 consumption data.
+- **Demand forecasting** (BRD Phase 4): shipped in ticket 10 as a 3-month moving-average reference
+  line on the consumption report. No ML.
 - **Multi-dispatch** (OD-8): answered **no** on 2026-12-10 — one dispatch per request stays.
 - **Email notifications**: shipped in ticket 9 as an adapter plus mock transport behind the
   notices, default off. No provider integration in the demo.
@@ -129,7 +138,7 @@ scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and 
 | 7 | `feat: stock count sessions (Q-07)` | 3 | shipped #100 |
 | 8 | `feat: pack conversions (Q-08)` | 1 | dropped — Q-08 answered no |
 | 9 | `feat: email notification adapter (mock)` | — | shipped #102 |
-| 10 | `feat: consumption forecast line` | M3 consumption report | open |
+| 10 | `feat: consumption forecast line` | M3 consumption report | shipped #104 |
 
 ## Decisions taken (2026-12-10)
 
@@ -160,5 +169,6 @@ Decisions taken 2026-12-13:
 - [x] Purchases post central stock, carry a reference, and never rewrite ledger history.
 - [x] Stock counts store a session and post only variances, each reasoned and before/after.
 - [x] Email is an adapter plus mock transport, off by default, and never leaves the browser.
+- [x] The forecast is a moving average with a reference line, not a model.
 - [x] Each shipped toggle has a spec section and tests for on and off.
 - [x] `npm run verify` passes.
