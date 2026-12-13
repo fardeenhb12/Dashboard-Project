@@ -35,15 +35,15 @@ describe("office view URLs", () => {
   test("the saved Q-01 setting seeds branch views, and the URL still wins", () => {
     window.localStorage.setItem(
       "stationery.settings.v1",
-      JSON.stringify({ settings: { branchStockTracking: true } }),
+      JSON.stringify({ settings: { branchStockTracking: false } }),
     );
     expect(
       contextFromLocation("/branch", "?office=branch-south-2")?.branchStockTracking,
-    ).toBe(true);
-    expect(
-      contextFromLocation("/branch", "?office=branch-south-2&stock=off")
-        ?.branchStockTracking,
     ).toBe(false);
+    expect(
+      contextFromLocation("/branch", "?office=branch-south-2&stock=on")
+        ?.branchStockTracking,
+    ).toBe(true);
     window.localStorage.removeItem("stationery.settings.v1");
   });
 

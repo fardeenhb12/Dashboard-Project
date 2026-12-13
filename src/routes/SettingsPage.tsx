@@ -64,8 +64,8 @@ export function SettingsPage() {
               Q-01 · Branch stock tracking
             </span>
             <span className="empty-state">
-              On: a branch records a receipt balance and ledger row. Off: branches
-              record receipts only.
+              On: a branch records a receipt balance and ledger row (the default). Off:
+              branches record receipts only.
             </span>
           </label>
           <label className="filter-field">

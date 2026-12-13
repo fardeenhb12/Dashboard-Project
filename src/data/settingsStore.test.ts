@@ -19,24 +19,24 @@ describe("settings store", () => {
   test("defaults every toggle to the documented value", () => {
     const store = createSettingsStore({ storage: memory() });
     expect(store.get()).toEqual(DEFAULT_POLICY_SETTINGS);
-    expect(store.get().branchStockTracking).toBe(false);
+    expect(store.get().branchStockTracking).toBe(true);
   });
 
   test("persists a toggle and reloads it", () => {
     const storage = memory();
     const store = createSettingsStore({ storage });
-    expect(store.set("branchStockTracking", true).branchStockTracking).toBe(true);
+    expect(store.set("branchStockTracking", false).branchStockTracking).toBe(false);
 
     const reloaded = createSettingsStore({ storage });
-    expect(reloaded.get().branchStockTracking).toBe(true);
+    expect(reloaded.get().branchStockTracking).toBe(false);
   });
 
   test("reset restores the documented defaults", () => {
     const storage = memory();
     const store = createSettingsStore({ storage });
-    store.set("branchStockTracking", true);
+    store.set("branchStockTracking", false);
     expect(store.reset()).toEqual(DEFAULT_POLICY_SETTINGS);
-    expect(createSettingsStore({ storage }).get().branchStockTracking).toBe(false);
+    expect(createSettingsStore({ storage }).get().branchStockTracking).toBe(true);
   });
 
   test("falls back to defaults when stored settings are unreadable", () => {
@@ -45,6 +45,6 @@ describe("settings store", () => {
     expect(createSettingsStore({ storage }).get()).toEqual(DEFAULT_POLICY_SETTINGS);
 
     storage.setItem(DEFAULT_SETTINGS_STORAGE_KEY, JSON.stringify({ settings: { branchStockTracking: "yes" } }));
-    expect(createSettingsStore({ storage }).get().branchStockTracking).toBe(false);
+    expect(createSettingsStore({ storage }).get().branchStockTracking).toBe(true);
   });
 });

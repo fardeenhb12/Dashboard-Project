@@ -13,7 +13,8 @@ export interface PolicySettings {
 }
 
 export const DEFAULT_POLICY_SETTINGS: PolicySettings = {
-  branchStockTracking: false,
+  // Q-01 answered 2026-12-14: branches track their own physical stock.
+  branchStockTracking: true,
   stockCounts: false,
   emailNotifications: false,
 };

@@ -27,17 +27,19 @@ test("the Q-01 toggle states its effect and persists", () => {
   render(<App />);
 
   const toggle = screen.getByRole("checkbox", { name: /Q-01/ });
-  expect(toggle).not.toBeChecked();
-  expect(screen.getByText(/On: a branch records a receipt balance/)).toBeInTheDocument();
+  expect(toggle).toBeChecked();
+  expect(
+    screen.getByText(/On: a branch records a receipt balance/),
+  ).toBeInTheDocument();
 
   fireEvent.click(toggle);
 
-  expect(toggle).toBeChecked();
+  expect(toggle).not.toBeChecked();
   expect(
     JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
   ).toEqual({
     settings: {
-      branchStockTracking: true,
+      branchStockTracking: false,
       stockCounts: false,
       emailNotifications: false,
     },
@@ -62,7 +64,7 @@ test("the email toggle is live and states its effect", () => {
     JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
   ).toEqual({
     settings: {
-      branchStockTracking: false,
+      branchStockTracking: true,
       stockCounts: false,
       emailNotifications: true,
     },
@@ -87,7 +89,7 @@ test("the Q-07 stock-count toggle is live and states its effect", () => {
     JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
   ).toEqual({
     settings: {
-      branchStockTracking: false,
+      branchStockTracking: true,
       stockCounts: true,
       emailNotifications: false,
     },

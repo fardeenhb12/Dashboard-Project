@@ -194,12 +194,21 @@ describe("inventory page", () => {
     const repository: InventoryRepository = {
       getInventory: vi.fn(async () => snapshot("unused")),
     };
-    renderAt("/inventory?role=branch&office=branch-south-1", repository);
+    renderAt("/inventory?role=branch&office=branch-south-1&stock=off", repository);
 
     expect(screen.getByText(/branch stock tracking is off/i)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Search items")).not.toBeInTheDocument();
     await waitFor(() => expect(repository.getInventory).not.toHaveBeenCalled());
+  });
+
+  test("a branch tracks stock by default now that Q-01 is answered", async () => {
+    renderAt("/inventory?role=branch&office=branch-south-1");
+
+    expect(
+      await screen.findByRole("table", { name: "Stationery inventory" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/branch stock tracking is off/i)).not.toBeInTheDocument();
   });
 
   test("a branch with stock tracking on shows only its own balances", async () => {
