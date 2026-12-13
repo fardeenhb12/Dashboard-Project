@@ -35,17 +35,26 @@ test("the Q-01 toggle states its effect and persists", () => {
   expect(toggle).toBeChecked();
   expect(
     JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
-  ).toEqual({ settings: { branchStockTracking: true } });
+  ).toEqual({ settings: { branchStockTracking: true, stockCounts: false } });
 });
 
-test("unbuilt toggles are visible but disabled", () => {
+test("the Q-07 stock-count toggle is live and states its effect", () => {
   window.localStorage.setItem("stationery.demoActor.v1", SYS_ADMIN);
   resetLocation("/settings");
   render(<App />);
 
-  const policies = screen.getByRole("region", { name: "Policy toggles" });
-  expect(within(policies).getByRole("checkbox", { name: /Q-07/ })).toBeDisabled();
-  expect(within(policies).getAllByText(/Not built yet/)).toHaveLength(1);
+  const toggle = screen.getByRole("checkbox", { name: /Q-07/ });
+  expect(toggle).not.toBeChecked();
+  expect(
+    screen.getByText(/On: completing a count posts a reasoned adjustment/),
+  ).toBeInTheDocument();
+
+  fireEvent.click(toggle);
+
+  expect(toggle).toBeChecked();
+  expect(
+    JSON.parse(window.localStorage.getItem(DEFAULT_SETTINGS_STORAGE_KEY) ?? "{}"),
+  ).toEqual({ settings: { branchStockTracking: false, stockCounts: true } });
 });
 
 test("decided policies name their effect", () => {

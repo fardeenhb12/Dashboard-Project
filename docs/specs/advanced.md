@@ -1,9 +1,9 @@
 # M4 Advanced: catalog, stock control, policies, and configuration
 
-Status: **in progress.** Tickets 1–4 and 6 shipped (item management, office/actor directory, reasoned
-stock adjustment, settings surface, purchase records). Covers BRD §9 modules 2, 3, 4, 8, the Phase 4
-list in BRD §14, and the Phase 1 gaps that M1 never picked up (item management, user/office
-directory).
+Status: **in progress.** Tickets 1–7 shipped (item management, office/actor directory, reasoned
+stock adjustment, settings surface, purchase records, stock counts; ticket 5 folded into 4).
+Covers BRD §9 modules 2, 3, 4, 8, the Phase 4 list in BRD §14, and the Phase 1 gaps that M1 never
+picked up (item management, user/office directory).
 
 ## Intent
 
@@ -34,12 +34,12 @@ One settings surface, persisted like the demo actor, with the spec default until
 | Q-04 `procurementModule` | off — **answered: record purchases only** | Purchase record with item, quantity, date, reference; no suppliers |
 | Q-05 `employeeConsumption` | off — **answered: item-level only** | Not built |
 | Q-06 `emergencyRequests` | off — **answered: stays off** | Not built |
-| Q-07 `stockCounts` | off — **answered: in scope** | Count sessions feeding discrepancy resolution |
+| Q-07 `stockCounts` | off — **answered: in scope** | Count sessions feeding discrepancy resolution (ticket 7) |
 | Q-08 `packConversions` | off — **answered: out of scope** | Not built; one unit per item, pack size is descriptive |
 
 Q-01 ships in ticket 4 (the settings surface below). Q-04 ships as purchase records (ticket 6).
-Q-07 is now in scope and ships with ticket 7; Q-08 is answered "out of scope" and its ticket is
-dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
+Q-07 ships as stock counts (ticket 7), still behind its default-off toggle. Q-08 is answered "out of
+scope" and its ticket is dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
 
 ### Settings surface (ticket 4)
 
@@ -50,9 +50,9 @@ dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
 - Q-01 is live: the saved value seeds branch views, so a branch receipt posts a balance and a
   ledger row only when it is on. A `stock=on` or `stock=off` URL param still overrides the saved
   default for that view, which keeps drilled report links stable.
-- Q-07 appears as a disabled toggle with a "not built yet" note until ticket 7 lands. Answered,
-  decided, and out-of-scope questions are listed read-only with their one-line effect, including
-  Q-04 now that purchases ship.
+- Q-07 is live too: it gates the stock-counts screen, and the settings page is the only place to
+  switch counts on. Answered, decided, and out-of-scope questions are listed read-only with their
+  one-line effect, including Q-04 now that purchases ship.
 
 ### Purchase records (ticket 6, Q-04)
 
@@ -69,6 +69,21 @@ dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
   recorded it. The stock ledger renders the row as "Purchase".
 - Q-04 is not a switch: the toggle would gate supplier and purchase-order features, which are out
   of scope, so the settings screen lists it as a decided policy instead of a dead control.
+
+### Stock counts (ticket 7, Q-07)
+
+- Route `/stock-counts`, header link "Stock counts". Same role boundary as adjustments: Admin
+  Inventory Manager for central stock, Zone Inventory Manager for their own zone.
+- The screen is gated by the Q-07 setting (default off). When off it explains how to switch counts
+  on and records nothing.
+- One completion is one session. The form lists every catalog item with its expected available
+  balance and a counted box; blank rows are skipped, and at least one counted quantity is required.
+- Completing the count stores the session (expected, counted, variance per line) and posts one
+  `adjustment` ledger row per non-zero variance with reason "Stock count variance" and
+  before/after. Older ledger rows are never rewritten, and there is no approval step.
+- Refusals: `forbidden_role`, `not_found` (unknown item), `quantity_out_of_range` (negative or
+  fractional), `count_empty`.
+- Session history lists when, office, items counted, variances, and who counted.
 
 ## Other advanced items
 
@@ -98,7 +113,7 @@ dropped. Q-02, Q-03, Q-05, Q-06 are answered "off" and are not built.
 | 4 | `feat: settings surface for policy toggles` | — | shipped #96 |
 | 5 | `feat: branch stock tracking toggle end to end` | 4 | shipped with #96 |
 | 6 | `feat: purchase records for central stock (Q-04)` | 4 | shipped #98 |
-| 7 | `feat: stock count sessions (Q-07)` | 3 | open — Q-07 answered yes |
+| 7 | `feat: stock count sessions (Q-07)` | 3 | shipped #100 |
 | 8 | `feat: pack conversions (Q-08)` | 1 | dropped — Q-08 answered no |
 | 9 | `feat: email notification adapter (mock)` | — | open |
 | 10 | `feat: consumption forecast line` | M3 consumption report | open |
@@ -130,5 +145,6 @@ Decisions taken 2026-12-13:
 - [x] Every toggle defaults to the documented value and states its effect in one sentence.
 - [x] Adjustments are reasoned, audited, and never delete ledger history.
 - [x] Purchases post central stock, carry a reference, and never rewrite ledger history.
+- [x] Stock counts store a session and post only variances, each reasoned and before/after.
 - [x] Each shipped toggle has a spec section and tests for on and off.
 - [x] `npm run verify` passes.

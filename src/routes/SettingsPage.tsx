@@ -8,7 +8,6 @@ const DECIDED = [
   { id: "Q-04", answer: "Record only", effect: "Purchases are recorded as stock received; no suppliers or purchase orders." },
   { id: "Q-05", answer: "Item level", effect: "Stock is tracked by item only; no issue-to-person step." },
   { id: "Q-06", answer: "Off", effect: "One request flow for everything; no emergency lane." },
-  { id: "Q-07", answer: "In scope", effect: "Count sessions and a variance report arrive with the stock-count ticket." },
   { id: "Q-08", answer: "Out of scope", effect: "One unit per item; pack size stays descriptive metadata." },
 ];
 
@@ -18,7 +17,10 @@ export function SettingsPage() {
   const [store] = useState(() => createSettingsStore());
   const [settings, setSettings] = useState(() => store.get());
 
-  function setToggle(key: "branchStockTracking", value: boolean): void {
+  function setToggle(
+    key: "branchStockTracking" | "stockCounts",
+    value: boolean,
+  ): void {
     setSettings(store.set(key, value));
   }
 
@@ -66,24 +68,20 @@ export function SettingsPage() {
               record receipts only.
             </span>
           </label>
-          {[
-            {
-              id: "Q-07",
-              label: "Q-07 · Stock counts",
-              effect:
-                "On: count sessions feed discrepancy resolution. Off: discrepancies come only from receiving.",
-              note: "Not built yet — lands with the stock-count ticket.",
-            },
-          ].map((toggle) => (
-            <label key={toggle.id} className="filter-field">
-              <span>
-                <input type="checkbox" checked={false} disabled readOnly /> {toggle.label}
-              </span>
-              <span className="empty-state">
-                {toggle.effect} {toggle.note}
-              </span>
-            </label>
-          ))}
+          <label className="filter-field">
+            <span>
+              <input
+                type="checkbox"
+                checked={settings.stockCounts}
+                onChange={(event) => setToggle("stockCounts", event.target.checked)}
+              />{" "}
+              Q-07 · Stock counts
+            </span>
+            <span className="empty-state">
+              On: completing a count posts a reasoned adjustment for every variance.
+              Off: counts cannot be recorded.
+            </span>
+          </label>
         </div>
       </section>
 

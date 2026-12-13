@@ -644,5 +644,6 @@ export function createRequestFixture(now: Date): RequestStoreSnapshot {
     ledger: [],
     operations: [],
     purchases: [],
+    stockCounts: [],
   };
 }
