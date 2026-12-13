@@ -32,6 +32,21 @@ describe("office view URLs", () => {
     expect(contextFromLocation("/requests", "?role=invalid")).toBeNull();
   });
 
+  test("the saved Q-01 setting seeds branch views, and the URL still wins", () => {
+    window.localStorage.setItem(
+      "stationery.settings.v1",
+      JSON.stringify({ settings: { branchStockTracking: true } }),
+    );
+    expect(
+      contextFromLocation("/branch", "?office=branch-south-2")?.branchStockTracking,
+    ).toBe(true);
+    expect(
+      contextFromLocation("/branch", "?office=branch-south-2&stock=off")
+        ?.branchStockTracking,
+    ).toBe(false);
+    window.localStorage.removeItem("stationery.settings.v1");
+  });
+
   test("drills and return URLs preserve office, Custom dates and stock flag", () => {
     const context = resolveOfficeContext("branch", "branch-south-2", true);
     const filters = {
