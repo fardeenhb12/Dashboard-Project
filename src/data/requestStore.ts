@@ -24,6 +24,7 @@ import {
   type StockRequest,
 } from "../domain/request";
 import type { StockLedgerEntry } from "../domain/ledger";
+import { createCatalogStore } from "./catalogStore";
 import { OFFICES } from "./offices";
 import { createRequestFixture } from "./requestFixture";
 
@@ -58,6 +59,14 @@ export interface ReceiptCommandInput {
   branchStockTracking?: boolean;
 }
 
+export interface StockAdjustmentInput {
+  officeId: string;
+  itemId: string;
+  /** Signed change to the available balance; never zero. */
+  delta: number;
+  reason: string;
+}
+
 export interface DiscrepancyCommandInput {
   operationId: string;
   lineId: string;
@@ -77,6 +86,8 @@ export interface RequestStore {
   listRequests(): StockRequest[];
   getRequest(id: string): StockRequest | null;
   listBalances(officeId?: string): OfficeStockBalance[];
+  /** FR-11: reasoned adjustment that appends one ledger row with before/after values. */
+  adjustStock(actor: Actor, input: StockAdjustmentInput): CommandResult<StockLedgerEntry>;
   /** Requests the actor's office may see; everything else reads as not-found. */
   listVisibleRequests(actor: Actor): StockRequest[];
   getVisibleRequest(actor: Actor, id: string): StockRequest | null;
@@ -242,6 +253,13 @@ function isFullyAccounted(request: Pick<StockRequest, "lines">, open: number): b
 function receivingTracks(officeId: string, branchFlag: boolean): boolean {
   const office = OFFICES.find((candidate) => candidate.id === officeId);
   return office?.role === "branch" ? branchFlag : true;
+}
+
+/** M4 decision 7: Admin manages central stock, a zone manager manages their own zone. */
+function mayAdjustStock(actor: Actor, officeId: string): boolean {
+  if (actor.role === "admin_inv_manager") return officeId === "admin";
+  if (actor.role === "zone_inv_manager") return officeId === actor.officeId;
+  return false;
 }
 
 function requestEvent(
@@ -1522,6 +1540,60 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         requests: state.requests.map((request) => (request.id === id ? updated : request)),
       });
       return { ok: true, data: structuredClone(updated) };
+    },
+    adjustStock(actor, input) {
+      if (!mayAdjustStock(actor, input.officeId)) {
+        return { ok: false, code: "forbidden_role" };
+      }
+      const reason = input.reason.trim();
+      if (reason === "") return { ok: false, code: "reason_required" };
+      if (createCatalogStore({ now }).get(input.itemId) === null) {
+        return { ok: false, code: "not_found" };
+      }
+      if (!Number.isInteger(input.delta) || input.delta === 0) {
+        return { ok: false, code: "quantity_out_of_range" };
+      }
+
+      const balances = state.balances.map((row) => ({ ...row }));
+      let balance = balances.find(
+        (row) => row.officeId === input.officeId && row.itemId === input.itemId,
+      );
+      if (!balance) {
+        balance = {
+          officeId: input.officeId,
+          itemId: input.itemId,
+          available: 0,
+          reserved: 0,
+          dispatched: 0,
+          damaged: 0,
+        };
+        balances.push(balance);
+      }
+      const before = balance.available;
+      const after = before + input.delta;
+      if (after < 0) return { ok: false, code: "quantity_out_of_range" };
+      balance.available = after;
+
+      const entry: StockLedgerEntry = {
+        id: newId("ledger"),
+        officeId: input.officeId,
+        itemId: input.itemId,
+        requestId: "",
+        lineId: "",
+        kind: "adjustment",
+        quantity: input.delta,
+        actorId: actor.id,
+        at: now().toISOString(),
+        reason,
+        before,
+        after,
+      };
+      commit({
+        ...state,
+        balances,
+        ledger: [...state.ledger, entry],
+      });
+      return { ok: true, data: structuredClone(entry) };
     },
     reset() {
       const fresh = createRequestFixture(now());

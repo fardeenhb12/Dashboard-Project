@@ -6,6 +6,7 @@ import type { DashboardRepository } from "./domain/dashboard";
 import type { InventoryRepository } from "./domain/inventory";
 import type { OfficeDashboardRepository } from "./domain/officeDashboard";
 import { ApprovalDetailPage } from "./routes/ApprovalDetailPage";
+import { AdjustmentsPage } from "./routes/AdjustmentsPage";
 import { ApprovalQueuePage } from "./routes/ApprovalQueuePage";
 import { DashboardPage } from "./routes/DashboardPage";
 import { InventoryPage } from "./routes/InventoryPage";
@@ -52,6 +53,8 @@ export default function App({
     page = <NewRequestPage repository={inventoryRepository} now={now} />;
   } else if (pathname === "/catalog") {
     page = <CatalogAdminPage now={now} />;
+  } else if (pathname === "/adjustments") {
+    page = <AdjustmentsPage />;
   } else if (pathname === "/directory") {
     page = <DirectoryPage />;
   } else if (pathname === "/reports") {

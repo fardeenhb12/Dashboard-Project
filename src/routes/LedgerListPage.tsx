@@ -61,6 +61,9 @@ export function LedgerListPage() {
                   <th scope="col" className="num">
                     Quantity
                   </th>
+                  <th scope="col" className="num">
+                    Balance
+                  </th>
                   <th scope="col">Office</th>
                   <th scope="col">Request</th>
                   <th scope="col">Reason</th>
@@ -73,12 +76,23 @@ export function LedgerListPage() {
                     <td>{itemLabel(entry.itemId)}</td>
                     <td>{KIND_LABEL[entry.kind] ?? entry.kind}</td>
                     <td className="num">{entry.quantity}</td>
+                    <td className="num">
+                      {entry.before !== undefined && entry.after !== undefined
+                        ? `${entry.before} → ${entry.after}`
+                        : "—"}
+                    </td>
                     <td>{officeName(entry.officeId)}</td>
                     <td>
-                      {references.get(entry.requestId) || (
-                        <Link to={`/approvals/${entry.requestId}?role=zone&office=${entry.officeId}`}>
-                          Draft
-                        </Link>
+                      {entry.requestId === "" ? (
+                        "—"
+                      ) : (
+                        references.get(entry.requestId) || (
+                          <Link
+                            to={`/approvals/${entry.requestId}?role=zone&office=${entry.officeId}`}
+                          >
+                            Draft
+                          </Link>
+                        )
                       )}
                     </td>
                     <td>{entry.reason ?? "—"}</td>

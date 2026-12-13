@@ -60,6 +60,30 @@ test("the ledger lists reserve rows once a decision reserves stock", () => {
   expect(table).toHaveTextContent("ST-REQ-2026-00002");
 });
 
+test("the ledger shows before and after for an adjustment and no draft link", () => {
+  const store = createRequestStore({ now: () => NOW });
+  const adjusted = store.adjustStock(
+    {
+      id: "admin-manager",
+      name: "Admin Manager",
+      role: "admin_inv_manager",
+      officeId: "admin",
+      approveBeyondAvailableStockAt: [],
+    },
+    { officeId: "admin", itemId: "item-paper", delta: -2, reason: "Two reams damaged" },
+  );
+  expect(adjusted.ok).toBe(true);
+
+  resetLocation("/ledger?role=admin");
+  render(<LedgerListPage />);
+
+  const table = screen.getByRole("table", { name: "Stock ledger" });
+  expect(table).toHaveTextContent("Adjustment");
+  expect(table).toHaveTextContent("120 → 118");
+  expect(table).toHaveTextContent("Two reams damaged");
+  expect(screen.queryByRole("link", { name: "Draft" })).toBeNull();
+});
+
 test("the ledger is empty for an office with no movements", () => {
   resetLocation("/ledger?role=branch&office=branch-north-2");
   const store = createRequestStore({ now: () => NOW });
