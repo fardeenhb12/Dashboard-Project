@@ -19,8 +19,9 @@ M2 complete. Working demo on synthetic data:
 - Real list screens for requests, transfers, and the ledger.
 - Reporting: KPI cards, eight reports, URL filters, CSV download, and print view.
 
-M4 (advanced: catalog management, stock adjustments and audit, policy toggles) is in
-progress; the ticket table is in `docs/specs/advanced.md`.
+M4 is complete for the demo (catalog management, stock adjustments and audit, purchase
+records, stock counts, policy toggles, mock email, consumption forecast); the ticket table
+is in `docs/specs/advanced.md`.
 
 ## Stack
 

@@ -2,6 +2,8 @@
 // from docs/specs/request-workflow.md §4 and §11.
 
 import type { StockLedgerEntry } from "./ledger";
+import type { PurchaseRecord } from "./purchase";
+import type { StockCountSession } from "./stockCount";
 
 export type RequestKind = "branch" | "replenishment";
 
@@ -132,6 +134,8 @@ export interface RequestStoreSnapshot {
   nextReferenceSeq: number;
   ledger: StockLedgerEntry[];
   operations: AppliedOperation[];
+  purchases: PurchaseRecord[];
+  stockCounts: StockCountSession[];
 }
 
 export type CommandError =
@@ -141,6 +145,9 @@ export type CommandError =
   | "invalid_status"
   | "quantity_out_of_range"
   | "reason_required"
+  | "reference_required"
+  | "date_invalid"
+  | "count_empty"
   | "approval_exceeds_request"
   | "receipt_exceeds_dispatch"
   | "insufficient_stock"

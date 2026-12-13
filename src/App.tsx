@@ -19,7 +19,9 @@ import { NotificationsPage } from "./routes/NotificationsPage";
 import { OfficeDashboardPage } from "./routes/OfficeDashboardPage";
 import { ReceiptPage } from "./routes/ReceiptPage";
 import { ReportsPage } from "./routes/ReportsPage";
+import { PurchasesPage } from "./routes/PurchasesPage";
 import { SettingsPage } from "./routes/SettingsPage";
+import { StockCountsPage } from "./routes/StockCountsPage";
 import { TransfersListPage } from "./routes/TransfersListPage";
 
 export interface AppProps {
@@ -60,6 +62,10 @@ export default function App({
     page = <DirectoryPage />;
   } else if (pathname === "/reports") {
     page = <ReportsPage now={now} />;
+  } else if (pathname === "/purchases") {
+    page = <PurchasesPage now={now} />;
+  } else if (pathname === "/stock-counts") {
+    page = <StockCountsPage />;
   } else if (pathname === "/settings") {
     page = <SettingsPage />;
   } else if (pathname === "/notifications") {

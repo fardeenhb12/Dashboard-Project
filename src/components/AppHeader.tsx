@@ -6,6 +6,8 @@ const NAV = [
   { href: "/inventory", label: "Inventory" },
   { href: "/catalog", label: "Catalog" },
   { href: "/adjustments", label: "Adjustments" },
+  { href: "/purchases", label: "Purchases" },
+  { href: "/stock-counts", label: "Stock counts" },
   { href: "/directory", label: "Directory" },
   { href: "/requests", label: "Requests" },
   { href: "/reports", label: "Reports" },
