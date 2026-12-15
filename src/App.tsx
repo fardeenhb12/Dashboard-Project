@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { useDemoSessionVersion } from "./app/demoSession";
 import { AppHeader } from "./components/AppHeader";
 import { DemoNavigation } from "./components/DemoNavigation";
 import { Link } from "./app/Link";
@@ -38,6 +40,7 @@ export default function App({
   now,
 }: AppProps = {}) {
   const { pathname } = useLocation();
+  const sessionVersion = useDemoSessionVersion();
 
   let page;
   if (pathname === "/") {
@@ -73,19 +76,11 @@ export default function App({
   } else if (pathname === "/approvals") {
     page = <ApprovalQueuePage />;
   } else if (pathname.startsWith("/approvals/")) {
-    page = (
-      <ApprovalDetailPage
-        requestId={decodeURIComponent(pathname.slice("/approvals/".length))}
-        now={now}
-      />
-    );
+    const requestId = decodeURIComponent(pathname.slice("/approvals/".length));
+    page = <ApprovalDetailPage key={requestId} requestId={requestId} now={now} />;
   } else if (pathname.startsWith("/receipts/")) {
-    page = (
-      <ReceiptPage
-        requestId={decodeURIComponent(pathname.slice("/receipts/".length))}
-        now={now}
-      />
-    );
+    const requestId = decodeURIComponent(pathname.slice("/receipts/".length));
+    page = <ReceiptPage key={requestId} requestId={requestId} now={now} />;
   } else if (pathname === "/requests") {
     page = <RequestsListPage />;
   } else if (pathname === "/transfers") {
@@ -105,7 +100,7 @@ export default function App({
       <AppHeader />
       <div className="app-main">
         <DemoNavigation />
-        {page}
+        <Fragment key={sessionVersion}>{page}</Fragment>
       </div>
     </div>
   );
