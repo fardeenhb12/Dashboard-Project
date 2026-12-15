@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { DEFAULT_FILTERS } from "../app/dashboardFilters";
 import {
   inventoryBackHref,
   inventoryHref,
   parseInventoryView,
   type InventoryView,
 } from "../app/inventoryView";
+import { officeDashboardHref, officeHref } from "../app/officeView";
 import { Link } from "../app/Link";
 import { navigate, useLocation } from "../app/location";
 import { officeName } from "../data/offices";
@@ -52,28 +54,30 @@ function StockHealthArc({
   const filled = arcLength * ratio;
 
   return (
-    <svg
-      className={`stock-gauge stock-gauge-${tone}`}
-      width="28"
-      height="16"
-      viewBox="0 0 28 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        className="stock-gauge-track"
-        d="M3 13a11 11 0 0 1 22 0"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        className="stock-gauge-fill"
-        d="M3 13a11 11 0 0 1 22 0"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeDasharray={`${filled} ${arcLength}`}
-      />
-    </svg>
+    <span title={`Available (${available}) vs. 2× reorder target (${ceiling})`}>
+      <svg
+        className={`stock-gauge stock-gauge-${tone}`}
+        width="28"
+        height="16"
+        viewBox="0 0 28 16"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          className="stock-gauge-track"
+          d="M3 13a11 11 0 0 1 22 0"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <path
+          className="stock-gauge-fill"
+          d="M3 13a11 11 0 0 1 22 0"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={`${filled} ${arcLength}`}
+        />
+      </svg>
+    </span>
   );
 }
 
@@ -150,6 +154,13 @@ export function InventoryPage({
     ? snapshot.rows.filter((row) => row.available === 0).length
     : 0;
 
+  function itemLedgerHref(itemId: string): string {
+    if (view.context) {
+      return officeHref("/ledger", view.context, DEFAULT_FILTERS, { item: itemId });
+    }
+    return `/ledger?item=${encodeURIComponent(itemId)}`;
+  }
+
   return (
     <main className="page-shell">
       <header className="dashboard-header">
@@ -182,32 +193,53 @@ export function InventoryPage({
       </header>
 
       {!stockHidden && snapshot !== null && error === null && (
-        <section className="stat-strip" aria-label="Inventory summary">
+        <section className="stat-strip" aria-labelledby="inventory-summary-heading">
           <div className="stat-strip-head">
-            <span className="stat-strip-title">Inventory statistic</span>
+            <h2 id="inventory-summary-heading" className="stat-strip-title">
+              Inventory summary
+            </h2>
             <button
               type="button"
               className="stat-strip-toggle"
               aria-expanded={!statsCollapsed}
+              aria-controls="inventory-summary-grid"
               onClick={() => setStatsCollapsed((prev) => !prev)}
             >
               <span>{statsCollapsed ? "Expand" : "Collapse"}</span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ transform: statsCollapsed ? "rotate(-90deg)" : undefined }}
+              >
+                <path d="M3.5 5.25 7 8.75l3.5-3.5" />
+              </svg>
             </button>
           </div>
           {!statsCollapsed && (
-            <div className="inventory-stats-grid">
+            <div id="inventory-summary-grid" className="inventory-stats-grid">
               <div className="inventory-stat-cell">
                 <span className="indicator-label">Visible items</span>
                 <span className="indicator-value">
                   <span className="indicator-number">{snapshot.rows.length}</span>
-                  <span className="indicator-unit">of {snapshot.totalCount}</span>
+                  <span className="indicator-unit">
+                    {snapshot.rows.length === 1 ? "item" : "items"}
+                  </span>
                 </span>
               </div>
               <div className="inventory-stat-cell">
                 <span className="indicator-label">Available units</span>
                 <span className="indicator-value">
                   <span className="indicator-number">{totalAvailable}</span>
-                  <span className="indicator-unit">units</span>
+                  <span className="indicator-unit">
+                    {totalAvailable === 1 ? "unit" : "units"}
+                  </span>
                 </span>
               </div>
               <div className="inventory-stat-cell">
@@ -244,10 +276,25 @@ export function InventoryPage({
         </div>
 
         {stockHidden ? (
-          <p className="empty-state">
-            Branch stock tracking is off, so no balances are shown. Turn on stock tracking
-            on the Branch dashboard to see local balances.
-          </p>
+          <div className="inventory-empty-state">
+            <p className="empty-state">
+              Branch stock tracking is off, so no balances are shown. Turn on stock
+              tracking on the Branch dashboard to see local balances.
+            </p>
+            {view.context && (
+              <div className="button-row">
+                <Link
+                  className="btn"
+                  to={officeDashboardHref(
+                    { ...view.context, branchStockTracking: true },
+                    DEFAULT_FILTERS,
+                  )}
+                >
+                  Enable branch stock tracking
+                </Link>
+              </div>
+            )}
+          </div>
         ) : (
           <>
             <div className="inventory-controls">
@@ -298,7 +345,24 @@ export function InventoryPage({
                 <p className="empty-state">Loading inventory…</p>
               </div>
             ) : snapshot === null ? null : snapshot.rows.length === 0 ? (
-              <p className="empty-state">{emptyMessage(view)}</p>
+              <div className="inventory-empty-state">
+                <p className="empty-state">{emptyMessage(view)}</p>
+                {(view.search !== "" || view.lowStockOnly) && (
+                  <div className="button-row">
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        navigate(inventoryHref(search, { q: "", lowStockOnly: false }), {
+                          replace: true,
+                        })
+                      }
+                    >
+                      Clear filters
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="table-scroll">
                 <table
@@ -307,13 +371,17 @@ export function InventoryPage({
                 >
                   <thead>
                     <tr>
-                      <th scope="col">SKU</th>
+                      <th scope="col" className="col-sku">
+                        SKU
+                      </th>
                       <th scope="col">Item</th>
-                      <th scope="col">Unit</th>
+                      <th scope="col" className="col-unit">
+                        Unit
+                      </th>
                       <th scope="col" className="num">
                         Available
                       </th>
-                      <th scope="col" className="num">
+                      <th scope="col" className="num col-reorder">
                         Reorder level
                       </th>
                     </tr>
@@ -321,14 +389,21 @@ export function InventoryPage({
                   <tbody>
                     {snapshot.rows.map((row) => (
                       <tr key={row.id}>
-                        <td>{row.sku}</td>
+                        <td className="col-sku">{row.sku}</td>
                         <td>
-                          {row.name}
-                          {row.available <= row.reorderLevel && (
+                          <Link to={itemLedgerHref(row.id)}>{row.name}</Link>
+                          {row.available === 0 ? (
+                            <span className="inventory-status inventory-status-critical">
+                              Stockout
+                            </span>
+                          ) : row.available <= row.reorderLevel ? (
                             <span className="inventory-status">Low stock</span>
-                          )}
+                          ) : null}
+                          <span className="cell-detail">
+                            {row.sku} · {row.unit}
+                          </span>
                         </td>
-                        <td>{row.unit}</td>
+                        <td className="col-unit">{row.unit}</td>
                         <td className="num">
                           <div className="stock-available-cell">
                             <StockHealthArc
@@ -338,7 +413,7 @@ export function InventoryPage({
                             <span>{row.available}</span>
                           </div>
                         </td>
-                        <td className="num">{row.reorderLevel}</td>
+                        <td className="num col-reorder">{row.reorderLevel}</td>
                       </tr>
                     ))}
                   </tbody>

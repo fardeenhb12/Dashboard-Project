@@ -105,11 +105,17 @@ export function DashboardPage({
   const sameSearch = loadState !== null && searchOf(loadState.key) === search;
   const snapshot = sameSearch ? loadState.snapshot : null;
   const error = loadState?.key === requestKey ? loadState.error : null;
-  // Polite announcements: failures always, success only after a manual refresh.
+  const partialError = snapshot?.indicators.some((indicator) => "error" in indicator);
+  const manualRefreshed = !isLoading && snapshot !== null && manualKey === requestKey;
+  // Polite announcements: failures always, partial loads next, manual refresh last.
   const announcement =
     error ??
-    (!isLoading && snapshot !== null && manualKey === requestKey
-      ? "Dashboard refreshed"
+    (!isLoading && snapshot !== null
+      ? partialError
+        ? "Some dashboard indicators could not load. Try again."
+        : manualKey === requestKey
+          ? "Dashboard refreshed"
+          : ""
       : "");
   const stale =
     snapshot !== null &&
@@ -119,7 +125,12 @@ export function DashboardPage({
   return (
     <main className="page-shell">
       <header className="dashboard-header">
-        <h1>Admin dashboard</h1>
+        <div>
+          <h1>Admin dashboard</h1>
+          <p className="office-description">
+            Central warehouse · All zones · Date range applies to recent transactions
+          </p>
+        </div>
         <div className="dashboard-controls">
           <FilterBar
             filters={filters}
@@ -127,6 +138,9 @@ export function DashboardPage({
             onRefresh={handleRefresh}
           />
           {stale && <p className="refresh-meta">Updated {updatedAt}</p>}
+          {!stale && manualRefreshed && (
+            <p className="refresh-meta">Refreshed {updatedAt}</p>
+          )}
         </div>
       </header>
 
@@ -136,7 +150,14 @@ export function DashboardPage({
 
       {error && (
         <div className="error-banner">
-          <p>{error}</p>
+          <div>
+            <p>{error}</p>
+            {snapshot && (
+              <span className="error-stale-note">
+                Showing last loaded data from {updatedAt}.
+              </span>
+            )}
+          </div>
           <button type="button" className="btn" onClick={handleRefresh}>
             Retry
           </button>
@@ -154,6 +175,7 @@ export function DashboardPage({
 
           <PipelinePanel
             stages={snapshot?.pipeline ?? []}
+            filters={filters}
             loading={isLoading && snapshot === null}
           />
 
