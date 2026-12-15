@@ -37,6 +37,46 @@ function emptyMessage(view: InventoryView): string {
   return "No stock recorded for this scope.";
 }
 
+function StockHealthArc({
+  available,
+  reorderLevel,
+}: {
+  available: number;
+  reorderLevel: number;
+}) {
+  const ceiling = Math.max(reorderLevel * 2, 10);
+  const ratio = available <= 0 ? 0 : Math.min(1, available / ceiling);
+  const tone =
+    available === 0 ? "critical" : available <= reorderLevel ? "warning" : "ok";
+  const arcLength = 34.56;
+  const filled = arcLength * ratio;
+
+  return (
+    <svg
+      className={`stock-gauge stock-gauge-${tone}`}
+      width="28"
+      height="16"
+      viewBox="0 0 28 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        className="stock-gauge-track"
+        d="M3 13a11 11 0 0 1 22 0"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        className="stock-gauge-fill"
+        d="M3 13a11 11 0 0 1 22 0"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray={`${filled} ${arcLength}`}
+      />
+    </svg>
+  );
+}
+
 export function InventoryPage({
   repository: repositoryProp,
   now = currentNow,
@@ -49,6 +89,7 @@ export function InventoryPage({
   const view = useMemo(() => parseInventoryView(search), [search]);
   const [attempt, setAttempt] = useState(0);
   const [loadState, setLoadState] = useState<LoadState | null>(null);
+  const [statsCollapsed, setStatsCollapsed] = useState(false);
 
   const requestKey = `${search}#${attempt}`;
   const stockHidden =
@@ -102,6 +143,13 @@ export function InventoryPage({
     snapshot?.scopeLabel ??
     (view.context === null ? "Central warehouse" : officeName(view.context.officeId));
 
+  const totalAvailable = snapshot
+    ? snapshot.rows.reduce((sum, row) => sum + row.available, 0)
+    : 0;
+  const outOfStockCount = snapshot
+    ? snapshot.rows.filter((row) => row.available === 0).length
+    : 0;
+
   return (
     <main className="page-shell">
       <header className="dashboard-header">
@@ -112,10 +160,78 @@ export function InventoryPage({
             {stockHidden ? " · Stock tracking off" : ""}
           </p>
         </div>
-        <Link className="btn" to={inventoryBackHref(view.context, search)}>
-          Back to dashboard
-        </Link>
+        <div className="button-row">
+          <Link className="btn" to={inventoryBackHref(view.context, search)}>
+            Back to dashboard
+          </Link>
+          {view.context ? (
+            <Link
+              className="btn btn-primary"
+              to={`/requests/new?role=${view.context.role}&office=${view.context.officeId}${
+                view.context.role === "zone" ? "&kind=replenishment" : ""
+              }`}
+            >
+              + New request
+            </Link>
+          ) : (
+            <Link className="btn btn-primary" to="/catalog">
+              Manage catalog
+            </Link>
+          )}
+        </div>
       </header>
+
+      {!stockHidden && snapshot !== null && error === null && (
+        <section className="stat-strip" aria-label="Inventory summary">
+          <div className="stat-strip-head">
+            <span className="stat-strip-title">Inventory statistic</span>
+            <button
+              type="button"
+              className="stat-strip-toggle"
+              aria-expanded={!statsCollapsed}
+              onClick={() => setStatsCollapsed((prev) => !prev)}
+            >
+              <span>{statsCollapsed ? "Expand" : "Collapse"}</span>
+            </button>
+          </div>
+          {!statsCollapsed && (
+            <div className="inventory-stats-grid">
+              <div className="inventory-stat-cell">
+                <span className="indicator-label">Visible items</span>
+                <span className="indicator-value">
+                  <span className="indicator-number">{snapshot.rows.length}</span>
+                  <span className="indicator-unit">of {snapshot.totalCount}</span>
+                </span>
+              </div>
+              <div className="inventory-stat-cell">
+                <span className="indicator-label">Available units</span>
+                <span className="indicator-value">
+                  <span className="indicator-number">{totalAvailable}</span>
+                  <span className="indicator-unit">units</span>
+                </span>
+              </div>
+              <div className="inventory-stat-cell">
+                <span className="indicator-label">Low stock</span>
+                <span className="indicator-value">
+                  <span className="indicator-number">{snapshot.lowStockCount}</span>
+                  <span className="indicator-unit">
+                    {snapshot.lowStockCount === 1 ? "item" : "items"}
+                  </span>
+                </span>
+              </div>
+              <div className="inventory-stat-cell">
+                <span className="indicator-label">Stockout</span>
+                <span className="indicator-value">
+                  <span className="indicator-number">{outOfStockCount}</span>
+                  <span className="indicator-unit">
+                    {outOfStockCount === 1 ? "item" : "items"}
+                  </span>
+                </span>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="panel" aria-labelledby="inventory-heading">
         <div className="panel-header">
@@ -140,6 +256,7 @@ export function InventoryPage({
                 <input
                   id="inventory-search"
                   type="search"
+                  placeholder="Search by SKU or item name"
                   value={view.search}
                   onChange={(event) =>
                     navigate(inventoryHref(search, { q: event.target.value }), {
@@ -212,7 +329,15 @@ export function InventoryPage({
                           )}
                         </td>
                         <td>{row.unit}</td>
-                        <td className="num">{row.available}</td>
+                        <td className="num">
+                          <div className="stock-available-cell">
+                            <StockHealthArc
+                              available={row.available}
+                              reorderLevel={row.reorderLevel}
+                            />
+                            <span>{row.available}</span>
+                          </div>
+                        </td>
                         <td className="num">{row.reorderLevel}</td>
                       </tr>
                     ))}

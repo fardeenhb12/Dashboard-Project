@@ -22,14 +22,38 @@ export function PipelinePanel({ stages, loading = false }: PipelinePanelProps) {
         </p>
       ) : (
         <>
+          {total > 0 && (
+            <div className="pipeline-segments" aria-hidden="true">
+              {stages.map((stage, index) =>
+                stage.count > 0 ? (
+                  <span
+                    key={stage.status}
+                    className={`pipeline-seg pipeline-seg-${index}`}
+                    style={{ width: `${(stage.count / total) * 100}%` }}
+                  />
+                ) : null,
+              )}
+            </div>
+          )}
           <ol className="pipeline" aria-label="Requests by stage">
-            {stages.map((stage) => (
+            {stages.map((stage, index) => (
               <li key={stage.status} className="pipeline-stage">
-                <span className="pipeline-label">{stage.status}</span>
-                <span className="pipeline-count">{stage.count}</span>
-                <span className="pipeline-bar" aria-hidden="true">
-                  <span style={{ width: `${(stage.count / max) * 100}%` }} />
-                </span>
+                <Link className="pipeline-stage-link" to="/requests">
+                  <span className="pipeline-label-row">
+                    <span
+                      className={`pipeline-dot pipeline-seg-${index}`}
+                      aria-hidden="true"
+                    />
+                    <span className="pipeline-label">{stage.status}</span>
+                  </span>
+                  <span className="pipeline-count">{stage.count}</span>
+                  <span className="pipeline-bar" aria-hidden="true">
+                    <span
+                      className={`pipeline-seg-${index}`}
+                      style={{ width: `${(stage.count / max) * 100}%` }}
+                    />
+                  </span>
+                </Link>
               </li>
             ))}
           </ol>
