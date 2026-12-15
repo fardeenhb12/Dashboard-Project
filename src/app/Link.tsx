@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from "react";
-import { navigate } from "./location";
+import { navigate, withBase } from "./location";
 
 export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
   to: string;
@@ -26,7 +26,7 @@ export function Link({ to, children, onClick, target, ...rest }: LinkProps) {
   }
 
   return (
-    <a href={to} target={target} onClick={handleClick} {...rest}>
+    <a href={withBase(to)} target={target} onClick={handleClick} {...rest}>
       {children}
     </a>
   );
