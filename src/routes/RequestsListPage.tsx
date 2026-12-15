@@ -3,7 +3,7 @@ import { currentActor } from "../app/demoSession";
 import { Link } from "../app/Link";
 import { useLocation } from "../app/location";
 import { parseFilters } from "../app/dashboardFilters";
-import { contextFromLocation, officeDashboardHref } from "../app/officeView";
+import { contextFromLocation, officeDashboardHref, officeHref } from "../app/officeView";
 import { StatusPill } from "../components/StatusPill";
 import { OFFICES, officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
@@ -19,9 +19,21 @@ export function RequestsListPage() {
   const actor = currentActor(officeId);
   const [store] = useState(() => createRequestStore());
 
-  const direction = new URLSearchParams(search).get("direction") ?? "incoming";
+  const params = new URLSearchParams(search);
+  const direction = params.get("direction") ?? "incoming";
+  const statusFilter = params.get("status");
   const requests = store
     .listVisibleRequests(actor)
+    .filter((request) => {
+      if (!statusFilter) return true;
+      if (statusFilter === "pending") {
+        return request.status === "Submitted" || request.status === "Under Review";
+      }
+      if (statusFilter === "approved") {
+        return request.status === "Approved" || request.status === "Partially Approved";
+      }
+      return request.status.toLowerCase() === statusFilter.toLowerCase();
+    })
     .sort((left, right) =>
       (right.submittedAt ?? right.createdAt).localeCompare(
         left.submittedAt ?? left.createdAt,
@@ -33,9 +45,25 @@ export function RequestsListPage() {
       <header className="dashboard-header">
         <div>
           <h1>Requests</h1>
-          <p>
+          <p className="office-description">
             {officeName(officeId)} · {direction} · {requests.length} visible
           </p>
+          {statusFilter && (
+            <p className="office-description">
+              Filtered by status: <strong>{statusFilter}</strong>{" "}
+              <Link
+                to={
+                  context
+                    ? officeHref("/requests", context, parseFilters(search), {
+                        direction,
+                      })
+                    : "/requests"
+                }
+              >
+                Clear status
+              </Link>
+            </p>
+          )}
         </div>
         <div className="button-row">
           <Link

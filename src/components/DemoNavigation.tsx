@@ -104,7 +104,9 @@ export function DemoNavigation() {
 
       <div className="demo-actions">
         <p className="empty-state">Demo view · Synthetic data · not access control</p>
-        {restored && <span className="demo-restored">Demo restored</span>}
+        <span className="demo-restored-region" aria-live="polite">
+          {restored ? <span className="demo-restored">Demo restored</span> : null}
+        </span>
         <button
           type="button"
           className="btn demo-reset-btn"

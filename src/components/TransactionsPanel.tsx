@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "../app/Link";
 import { formatLocalDateTime } from "../app/format";
 import type { DashboardFilters } from "../app/dashboardFilters";
@@ -31,7 +32,7 @@ export function TransactionsPanel({
   ledgerLink = ledgerHref(filters),
   itemLink = (id) => ledgerItemHref(filters, id),
 }: TransactionsPanelProps) {
-  const visibleRows = newestFirst(rows);
+  const visibleRows = useMemo(() => newestFirst(rows), [rows]);
 
   return (
     <section className="panel panel-slot-main" aria-labelledby="transactions-heading">

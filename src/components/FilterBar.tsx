@@ -150,7 +150,7 @@ export function FilterBar({
         </button>
       )}
 
-      <button type="button" className="btn btn-primary" onClick={onRefresh}>
+      <button type="button" className="btn" onClick={onRefresh}>
         Refresh
       </button>
 

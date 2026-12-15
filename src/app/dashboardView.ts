@@ -30,8 +30,12 @@ function buildHref(
   return `${route}?${params.toString()}`;
 }
 
-export function lowStockHref(filters: DashboardFilters): string {
-  return buildHref("/inventory", filters, { status: "low" });
+export function lowStockHref(filters: DashboardFilters, itemId?: string): string {
+  return buildHref(
+    "/inventory",
+    filters,
+    itemId ? { status: "low", item: itemId } : { status: "low" },
+  );
 }
 
 export function pendingRequestHref(filters: DashboardFilters, reference: string): string {

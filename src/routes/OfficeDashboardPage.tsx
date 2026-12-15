@@ -53,7 +53,11 @@ export function OfficeDashboardPage({
   const { search } = useLocation();
   const context = useMemo(() => {
     const params = new URLSearchParams(search);
-    return resolveOfficeContext(role, params.get("office"), stockTrackingFromParams(params));
+    return resolveOfficeContext(
+      role,
+      params.get("office"),
+      stockTrackingFromParams(params),
+    );
   }, [role, search]);
   const filters = useMemo(() => parseFilters(search), [search]);
   const viewKey = officeDashboardHref(context, filters);
@@ -130,6 +134,11 @@ export function OfficeDashboardPage({
   );
   const parentId = OFFICES.find((office) => office.id === context.officeId)!.parentId;
 
+  const stale =
+    snapshot && now().getTime() - Date.parse(snapshot.generatedAt) > 15 * MINUTE_MS;
+  const updatedAt = snapshot ? formatLocalTime(snapshot.generatedAt) : "";
+  const manualRefreshed = !loading && snapshot && manualKey === requestKey;
+
   return (
     <main className="page-shell">
       <header className="dashboard-header">
@@ -146,12 +155,10 @@ export function OfficeDashboardPage({
             onRefresh={refresh}
             hideZone
           />
-          {snapshot &&
-            now().getTime() - Date.parse(snapshot.generatedAt) > 15 * MINUTE_MS && (
-              <p className="refresh-meta">
-                Updated {formatLocalTime(snapshot.generatedAt)}
-              </p>
-            )}
+          {stale && <p className="refresh-meta">Updated {updatedAt}</p>}
+          {!stale && manualRefreshed && (
+            <p className="refresh-meta">Refreshed {updatedAt}</p>
+          )}
         </div>
       </header>
       <div className="office-options">
@@ -181,7 +188,14 @@ export function OfficeDashboardPage({
       </p>
       {error && (
         <div className="error-banner">
-          <p>{error}</p>
+          <div>
+            <p>{error}</p>
+            {snapshot && (
+              <span className="error-stale-note">
+                Showing last loaded data from {updatedAt}.
+              </span>
+            )}
+          </div>
           <button type="button" className="btn" onClick={refresh}>
             Retry
           </button>
