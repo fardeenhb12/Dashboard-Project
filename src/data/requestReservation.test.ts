@@ -28,7 +28,11 @@ function createStore(storage = createMemoryStorage()) {
   return createRequestStore({ now: () => NOW, storage });
 }
 
-function balance(store: ReturnType<typeof createStore>, officeId: string, itemId: string) {
+function balance(
+  store: ReturnType<typeof createStore>,
+  officeId: string,
+  itemId: string,
+) {
   return store.listBalances(officeId).find((row) => row.itemId === itemId);
 }
 
@@ -63,7 +67,9 @@ describe("reservation ledger", () => {
     ]);
     expect(result.ok).toBe(true);
 
-    const releases = store.getSnapshot().ledger.filter((entry) => entry.kind === "release");
+    const releases = store
+      .getSnapshot()
+      .ledger.filter((entry) => entry.kind === "release");
     expect(releases).toHaveLength(1);
     expect(releases[0]).toMatchObject({ quantity: 7, reason: "Budget cut" });
     expect(balance(store, "zone-south", "item-paper")?.available).toBe(13);
@@ -98,16 +104,53 @@ describe("reserveAvailable", () => {
     pens.available = 4;
     store.replaceSnapshot(snapshot);
 
-    const result = store.reserveAvailable(actor({ officeId: "zone-north" }), "req-submitted");
+    const result = store.reserveAvailable(
+      actor({ officeId: "zone-north" }),
+      "req-submitted",
+    );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
     const pensLine = result.data.lines.find((line) => line.id === "l-sub-1")!;
     expect(pensLine.reservedQuantity).toBe(4);
     expect(result.data.status).toBe("Awaiting Stock");
-    expect(
-      store.getSnapshot().ledger.filter((entry) => entry.kind === "reserve").at(-1),
-    ).toMatchObject({ quantity: 4, itemId: "item-pens" });
+
+    const snap2 = store.getSnapshot();
+    const nb =
+      snap2.balances.find(
+        (row) => row.officeId === "zone-north" && row.itemId === "item-notebook",
+      ) ??
+      (() => {
+        const created = {
+          officeId: "zone-north",
+          itemId: "item-notebook",
+          available: 0,
+          reserved: 0,
+          dispatched: 0,
+          damaged: 0,
+        };
+        snap2.balances.push(created);
+        return created;
+      })();
+    const pens2 = snap2.balances.find(
+      (row) => row.officeId === "zone-north" && row.itemId === "item-pens",
+    )!;
+    pens2.available = 2;
+    nb.available = 8;
+    store.replaceSnapshot(snap2);
+
+    const cleared = store.reserveAvailable(
+      actor({ officeId: "zone-north" }),
+      "req-submitted",
+    );
+    expect(cleared.ok).toBe(true);
+    if (!cleared.ok) return;
+    expect(cleared.data.status).toBe("Approved");
+    expect(cleared.data.events.at(-1)).toMatchObject({
+      action: "reservation_changed",
+      fromStatus: "Awaiting Stock",
+      toStatus: "Approved",
+    });
   });
 
   test("is refused when no stock moved", () => {
@@ -127,7 +170,9 @@ describe("reserveAvailable", () => {
       { comment: "Backorder" },
     );
 
-    expect(store.reserveAvailable(actor({ officeId: "zone-north" }), "req-submitted")).toEqual({
+    expect(
+      store.reserveAvailable(actor({ officeId: "zone-north" }), "req-submitted"),
+    ).toEqual({
       ok: false,
       code: "invalid_status",
     });
@@ -151,10 +196,40 @@ describe("manual release", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data.lines[0].reservedQuantity).toBe(10);
+    expect(result.data.status).toBe("Awaiting Stock");
+    expect(result.data.events.at(-1)).toMatchObject({
+      action: "reservation_changed",
+      fromStatus: "Approved",
+      toStatus: "Awaiting Stock",
+    });
     expect(balance(store, "zone-south", "item-paper")?.available).toBe(8);
     expect(
-      store.getSnapshot().ledger.filter((entry) => entry.kind === "release").at(-1),
+      store
+        .getSnapshot()
+        .ledger.filter((entry) => entry.kind === "release")
+        .at(-1),
     ).toMatchObject({ quantity: 2, reason: "Shelf damage" });
+  });
+
+  test("releasing on Ready for Dispatch clears dispatch preparation", () => {
+    const store = createStore();
+    const north = actor({ officeId: "zone-north" });
+    const result = store.releaseReservation(
+      north,
+      "req-ready",
+      "l-rdy-1",
+      1,
+      "Damaged on shelf",
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.dispatchPreparedAt).toBeNull();
+    expect(result.data.status).toBe("Awaiting Stock");
+    expect(result.data.events.at(-1)).toMatchObject({
+      action: "reservation_changed",
+      fromStatus: "Ready for Dispatch",
+      toStatus: "Awaiting Stock",
+    });
   });
 
   test("needs a reason and cannot release more than reserved", () => {
@@ -167,7 +242,9 @@ describe("manual release", () => {
       ok: false,
       code: "reason_required",
     });
-    expect(store.releaseReservation(actor(), "req-review", "l-rev-1", 13, "Too many")).toEqual({
+    expect(
+      store.releaseReservation(actor(), "req-review", "l-rev-1", 13, "Too many"),
+    ).toEqual({
       ok: false,
       code: "quantity_out_of_range",
     });

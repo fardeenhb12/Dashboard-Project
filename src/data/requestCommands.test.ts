@@ -136,6 +136,41 @@ describe("updateDraft and discardDraft", () => {
     ]);
   });
 
+  test("keeps line ids unique across sequential line removals and additions", () => {
+    const store = createStore();
+    const created = store.createDraft(actor(), {
+      kind: "branch",
+      lines: [
+        { itemId: "item-paper", requestedQuantity: 2 },
+        { itemId: "item-pens", requestedQuantity: 3 },
+      ],
+      justification: "Top-up",
+    });
+    if (!created.ok) throw new Error("seed failed");
+
+    const firstEdit = store.updateDraft(actor(), created.data.id, {
+      lines: [
+        { itemId: "item-paper", requestedQuantity: 2 },
+        { itemId: "item-tape", requestedQuantity: 1 },
+      ],
+      justification: "Swap item 2",
+    });
+    expect(firstEdit.ok).toBe(true);
+
+    const secondEdit = store.updateDraft(actor(), created.data.id, {
+      lines: [
+        { itemId: "item-tape", requestedQuantity: 1 },
+        { itemId: "item-clips", requestedQuantity: 4 },
+      ],
+      justification: "Swap item 1",
+    });
+    expect(secondEdit.ok).toBe(true);
+    if (!secondEdit.ok) return;
+
+    const ids = secondEdit.data.lines.map((line) => line.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   test("a colleague cannot edit or discard the draft", () => {
     const store = createStore();
     const draft = seedDraft(store);

@@ -91,3 +91,28 @@ test("the ledger is empty for an office with no movements", () => {
   render(<LedgerListPage />);
   expect(screen.getByText(/No stock movements recorded/)).toBeInTheDocument();
 });
+
+test("links replenishment transfers with role=zone", () => {
+  resetLocation("/transfers?role=zone&office=zone-south");
+  render(<TransfersListPage />);
+
+  const hrefs = screen
+    .getAllByRole("link", { name: "Open" })
+    .map((link) => link.getAttribute("href"));
+  expect(hrefs).toContain("/receipts/req-received?role=zone&office=zone-south");
+});
+
+test("defaults request detail links without URL context to role=branch", () => {
+  resetLocation("/requests");
+  render(<RequestsListPage />);
+
+  const hrefs = screen
+    .getAllByRole("link", { name: "Open" })
+    .map((link) => link.getAttribute("href"));
+  expect(hrefs.length).toBeGreaterThan(0);
+  expect(
+    hrefs.some((href) =>
+      /^\/approvals\/.+\?role=branch&office=branch-north-1$/.test(href ?? ""),
+    ),
+  ).toBe(true);
+});

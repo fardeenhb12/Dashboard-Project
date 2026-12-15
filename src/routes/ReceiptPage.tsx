@@ -6,6 +6,7 @@ import { useLocation } from "../app/location";
 import { contextFromLocation } from "../app/officeView";
 import { OFFICES, officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
+import { readPolicySettings } from "../data/settingsStore";
 import { itemLabel } from "../data/itemCatalog";
 import { canPerform } from "../domain/access";
 import type { StockRequest } from "../domain/request";
@@ -70,15 +71,20 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
   const finalized = request.receiptFinalizedAt !== null;
 
   function confirm() {
-    const result = store.confirmReceipt(actor, request!.id, {
-      operationId: operationId(),
-      branchStockTracking: false,
-      lines: request!.lines.map((line) => ({
-        lineId: line.id,
-        receivedQuantity: Number(received[line.id] ?? line.receivedQuantity),
-        damagedQuantity: Number(damaged[line.id] ?? line.damagedQuantity),
-      })),
-    }, request!.version);
+    const result = store.confirmReceipt(
+      actor,
+      request!.id,
+      {
+        operationId: operationId(),
+        branchStockTracking: readPolicySettings().branchStockTracking,
+        lines: request!.lines.map((line) => ({
+          lineId: line.id,
+          receivedQuantity: Number(received[line.id] ?? line.receivedQuantity),
+          damagedQuantity: Number(damaged[line.id] ?? line.damagedQuantity),
+        })),
+      },
+      request!.version,
+    );
     if (!result.ok) {
       setError(
         result.code === "receipt_exceeds_dispatch"
@@ -96,6 +102,7 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
     const result = store.resolveDiscrepancy(actor, request!.id, {
       operationId: operationId(),
       lineId,
+      branchStockTracking: readPolicySettings().branchStockTracking,
       reason: reasons[lineId] ?? "",
       resolution: type === "acceptShortage" ? { type } : { type },
     });
@@ -134,7 +141,9 @@ export function ReceiptPage({ requestId, now = () => new Date() }: ReceiptPagePr
             receipt.
           </p>
         )}
-        {finalized && <p className="empty-state">This receipt is finalized and read-only.</p>}
+        {finalized && (
+          <p className="empty-state">This receipt is finalized and read-only.</p>
+        )}
 
         <div className="table-scroll">
           <table className="transactions-table" aria-label="Receipt lines">

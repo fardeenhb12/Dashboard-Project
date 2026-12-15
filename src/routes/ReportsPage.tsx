@@ -11,7 +11,6 @@ import {
   type ReportId,
   type ReportView,
 } from "../app/reportView";
-import { Link as AppLink } from "../app/Link";
 import { createCatalogStore } from "../data/catalogStore";
 import { OFFICES, officeName } from "../data/offices";
 import { createRequestStore } from "../data/requestStore";
@@ -84,15 +83,17 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
 
   const level = officeLevelForRole(actor.role);
   const unrestricted = level === "all" || level === "admin";
-  const scopedOffice = view.officeId || (unrestricted ? "" : actor.officeId);
+  const scopedOffice = unrestricted ? view.officeId : actor.officeId;
 
   const snapshot = store.getSnapshot();
-  const items: ReportItem[] = createCatalogStore({ now }).list().map((item) => ({
-    id: item.id,
-    name: item.name,
-    category: item.category,
-    reorderLevel: item.reorderLevel,
-  }));
+  const items: ReportItem[] = createCatalogStore({ now })
+    .list()
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      reorderLevel: item.reorderLevel,
+    }));
 
   const filters: ReportFilters = {
     from: view.from || null,
@@ -104,7 +105,9 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
     kind: (view.kind as RequestKind) || null,
   };
 
-  const visibleRequests = snapshot.requests.filter((request) => isVisible(actor, request));
+  const visibleRequests = snapshot.requests.filter((request) =>
+    isVisible(actor, request),
+  );
   const summary = kpis(visibleRequests, snapshot.ledger, now());
 
   function formatDays(value: number | null): string {
@@ -119,7 +122,17 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
     switch (view.report) {
       case "inventory":
         return {
-          columns: ["Office", "Item", "Category", "Available", "Reserved", "Dispatched", "Damaged", "Reorder", "State"],
+          columns: [
+            "Office",
+            "Item",
+            "Category",
+            "Available",
+            "Reserved",
+            "Dispatched",
+            "Damaged",
+            "Reorder",
+            "State",
+          ],
           rows: inventoryReport(snapshot.balances, items, filters).map((row) => [
             officeName(row.officeId),
             row.name,
@@ -135,7 +148,9 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
         };
       case "item-stock": {
         const rows = itemStockReport(snapshot.balances, items, filters);
-        const offices = [...new Set(rows.flatMap((row) => Object.keys(row.byOffice)))].sort();
+        const offices = [
+          ...new Set(rows.flatMap((row) => Object.keys(row.byOffice))),
+        ].sort();
         return {
           columns: ["Item", "Category", "Total available", ...offices.map(officeName)],
           rows: rows.map((row) => [
@@ -161,7 +176,16 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
         };
       case "requests":
         return {
-          columns: ["Reference", "Kind", "Route", "Submitted", "Status", "Processing", "Fulfilment", "Overdue"],
+          columns: [
+            "Reference",
+            "Kind",
+            "Route",
+            "Submitted",
+            "Status",
+            "Processing",
+            "Fulfilment",
+            "Overdue",
+          ],
           rows: requestReport(visibleRequests, now(), filters).map((row) => [
             row.request.reference || "Draft",
             row.request.kind === "branch" ? "Branch" : "Replenishment",
@@ -238,8 +262,8 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
         <div>
           <h1>Reports</h1>
           <p>
-            {unrestricted ? "All offices" : officeName(actor.officeId)} · synthetic data · on time
-            target 7 days
+            {unrestricted ? "All offices" : officeName(actor.officeId)} · synthetic data ·
+            on time target 7 days
           </p>
         </div>
         <div className="button-row">
@@ -261,11 +285,15 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
       <ul className="indicator-grid report-kpis">
         <li className="indicator-card">
           <span className="indicator-label">Avg processing</span>
-          <span className="indicator-value">{formatDays(summary.averageProcessingDays)}</span>
+          <span className="indicator-value">
+            {formatDays(summary.averageProcessingDays)}
+          </span>
         </li>
         <li className="indicator-card">
           <span className="indicator-label">Avg fulfilment</span>
-          <span className="indicator-value">{formatDays(summary.averageFulfilmentDays)}</span>
+          <span className="indicator-value">
+            {formatDays(summary.averageFulfilmentDays)}
+          </span>
         </li>
         <li className="indicator-card">
           <span className="indicator-label">Fulfilled in full</span>
@@ -321,7 +349,9 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
               value={view.officeId}
               onChange={(event) => patch({ officeId: event.target.value })}
             >
-              <option value="">{unrestricted ? "All offices" : officeName(actor.officeId)}</option>
+              <option value="">
+                {unrestricted ? "All offices" : officeName(actor.officeId)}
+              </option>
               {!unrestricted && (
                 <option value={actor.officeId}>{officeName(actor.officeId)}</option>
               )}
@@ -419,7 +449,7 @@ export function ReportsPage({ now = () => new Date() }: ReportsPageProps = {}) {
           <ConsumptionForecast rows={consumptionForecast(visibleRequests, filters)} />
         )}
         <p className="empty-state">
-          <AppLink to="/">Back to dashboard</AppLink>
+          <Link to="/">Back to dashboard</Link>
         </p>
       </section>
     </main>

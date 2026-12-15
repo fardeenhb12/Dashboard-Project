@@ -28,7 +28,11 @@ function createStore(storage = createMemoryStorage()) {
   return createRequestStore({ now: () => NOW, storage });
 }
 
-function balance(store: ReturnType<typeof createStore>, officeId: string, itemId: string) {
+function balance(
+  store: ReturnType<typeof createStore>,
+  officeId: string,
+  itemId: string,
+) {
   return store.listBalances(officeId).find((row) => row.itemId === itemId);
 }
 
@@ -50,9 +54,10 @@ describe("startReview", () => {
       ok: false,
       code: "invalid_status",
     });
-    expect(
-      store.startReview(actor({ officeId: "zone-north" }), "req-draft"),
-    ).toEqual({ ok: false, code: "invalid_status" });
+    expect(store.startReview(actor({ officeId: "zone-north" }), "req-draft")).toEqual({
+      ok: false,
+      code: "invalid_status",
+    });
   });
 });
 
@@ -131,14 +136,10 @@ describe("decide", () => {
       officeId: "zone-north",
       approveBeyondAvailableStockAt: ["zone-north"],
     });
-    const noReason = store.decide(
-      granted,
-      "req-submitted",
-      [
-        { lineId: "l-sub-1", approvedQuantity: 6 },
-        { lineId: "l-sub-2", approvedQuantity: 8 },
-      ],
-    );
+    const noReason = store.decide(granted, "req-submitted", [
+      { lineId: "l-sub-1", approvedQuantity: 6 },
+      { lineId: "l-sub-2", approvedQuantity: 8 },
+    ]);
     expect(noReason).toEqual({ ok: false, code: "reason_required" });
 
     const result = store.decide(
@@ -159,12 +160,9 @@ describe("decide", () => {
   test("refuses a stale version", () => {
     const store = createStore();
     expect(
-      store.decide(
-        actor(),
-        "req-review",
-        [{ lineId: "l-rev-1", approvedQuantity: 12 }],
-        { expectedVersion: 99 },
-      ),
+      store.decide(actor(), "req-review", [{ lineId: "l-rev-1", approvedQuantity: 12 }], {
+        expectedVersion: 99,
+      }),
     ).toEqual({ ok: false, code: "stale_version" });
   });
 
@@ -178,9 +176,7 @@ describe("decide", () => {
 
     const creator = actor({ id: "user-bs1-req" });
     expect(
-      store.decide(creator, "req-review", [
-        { lineId: "l-rev-1", approvedQuantity: 12 },
-      ]),
+      store.decide(creator, "req-review", [{ lineId: "l-rev-1", approvedQuantity: 12 }]),
     ).toEqual({ ok: false, code: "self_approval" });
   });
 });
@@ -220,6 +216,19 @@ describe("amend", () => {
         { lineId: "l-rev-1", approvedQuantity: 4, reason: " " },
       ]),
     ).toEqual({ ok: false, code: "reason_required" });
+  });
+
+  test("amending a Ready for Dispatch request clears dispatch preparation", () => {
+    const store = createStore();
+    const mgr = actor({ role: "zone_inv_manager", officeId: "zone-north" });
+    const result = store.amend(mgr, "req-ready", [
+      { lineId: "l-rdy-1", approvedQuantity: 2, reason: "Urgent split" },
+    ]);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.dispatchPreparedAt).toBeNull();
+    expect(result.data.status).toBe("Partially Approved");
   });
 
   test("refuses an undispatched request with no decision", () => {
