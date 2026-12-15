@@ -101,9 +101,11 @@ export default function App({
         Skip to main content
       </a>
       <AppHeader />
-      <div className="app-main" id="main-content" tabIndex={-1}>
+      <div className="app-main">
         <DemoNavigation />
-        <Fragment key={sessionVersion}>{page}</Fragment>
+        <div id="main-content" className="app-route" tabIndex={-1}>
+          <Fragment key={sessionVersion}>{page}</Fragment>
+        </div>
       </div>
     </div>
   );

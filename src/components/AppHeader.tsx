@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { filtersToQuery, isDefaultFilters, parseFilters } from "../app/dashboardFilters";
 import { Link } from "../app/Link";
 import { navigate, useLocation } from "../app/location";
@@ -90,6 +90,17 @@ const NAV_GROUPS: NavGroup[] = [
           </Icon>
         ),
       },
+      {
+        href: "/notifications",
+        label: "Notifications",
+        officeScoped: true,
+        icon: (
+          <Icon>
+            <path d="M4.2 10.5V6.8a3.8 3.8 0 1 1 7.6 0v3.7l1.2 1.5H3l1.2-1.5Z" />
+            <path d="M6.8 13.5a1.2 1.2 0 0 0 2.4 0" />
+          </Icon>
+        ),
+      },
     ],
   },
   {
@@ -119,6 +130,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         href: "/stock-counts",
         label: "Stock counts",
+        officeScoped: true,
         icon: (
           <Icon>
             <path d="M3 4.5h7M3 8h5M3 11.5h7M11.5 7l1.2 1.2L14.8 6" />
@@ -128,6 +140,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         href: "/adjustments",
         label: "Adjustments",
+        officeScoped: true,
         icon: (
           <Icon>
             <path d="M8 3v10M4.5 6.5h7M4.5 9.5h7" />
@@ -184,12 +197,27 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+const OFFICE_SCOPED_ROUTES = new Set([
+  "/inventory",
+  "/requests",
+  "/transfers",
+  "/notifications",
+  "/ledger",
+  "/reports",
+  "/stock-counts",
+  "/adjustments",
+]);
+
 function scopedNavHref(
-  item: NavItem,
+  item: { href: string; officeScoped?: boolean },
   context: OfficeContext | null,
   filtersSearch: string,
 ): string {
-  if (!context || !item.officeScoped) return item.href;
+  if (!context) {
+    if (item.href === "/notifications") return "/notifications?role=admin";
+    return item.href;
+  }
+  if (!item.officeScoped) return item.href;
   if (item.href === "/") {
     return officeDashboardHref(context, parseFilters(filtersSearch));
   }
@@ -208,20 +236,36 @@ export function AppHeader() {
   const context = contextFromLocation(pathname, search);
   const filters = parseFilters(search);
   const activeTier: "admin" | OfficeRole = context?.role ?? "admin";
+  const navRef = useRef<HTMLElement | null>(null);
 
   const current =
     pathname === "/zone" || pathname === "/branch"
       ? "/"
       : pathname.startsWith("/reports")
         ? "/reports"
-        : pathname.startsWith("/approvals") || pathname.startsWith("/receipts")
-          ? "/requests"
-          : pathname === "/requests" || pathname.startsWith("/requests/")
+        : pathname.startsWith("/notifications")
+          ? "/notifications"
+          : pathname.startsWith("/approvals") || pathname.startsWith("/receipts")
             ? "/requests"
-            : pathname;
+            : pathname === "/requests" || pathname.startsWith("/requests/")
+              ? "/requests"
+              : pathname;
+
+  useEffect(() => {
+    const activeLink = navRef.current?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    if (activeLink && typeof activeLink.scrollIntoView === "function") {
+      activeLink.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+  }, [current]);
 
   function switchTier(next: "admin" | OfficeRole) {
     if (next === "admin") {
+      if (OFFICE_SCOPED_ROUTES.has(current)) {
+        navigate(current === "/notifications" ? "/notifications?role=admin" : current);
+        return;
+      }
       const query = isDefaultFilters(filters) ? "" : `?${filtersToQuery(filters)}`;
       navigate(`/${query}`);
       return;
@@ -233,7 +277,12 @@ export function AppHeader() {
         : OFFICES.find(
             (office) => office.role === "branch" && office.parentId === context?.officeId,
           )?.id;
-    navigate(officeDashboardHref(resolveOfficeContext(next, nextOfficeId), filters));
+    const nextContext = resolveOfficeContext(next, nextOfficeId);
+    if (OFFICE_SCOPED_ROUTES.has(current)) {
+      navigate(scopedNavHref({ href: current, officeScoped: true }, nextContext, search));
+      return;
+    }
+    navigate(officeDashboardHref(nextContext, filters));
   }
 
   const workspaceLabel = context
@@ -242,10 +291,12 @@ export function AppHeader() {
       : "Branch workspace"
     : "Central inventory & requests";
 
+  const logoHref = scopedNavHref({ href: "/", officeScoped: true }, context, search);
+
   return (
     <header className="app-header">
-      <div className="tier-rail" aria-label="Workspace tier switcher">
-        <Link className="tier-logo" to="/" aria-label="Stationery Ops home">
+      <nav className="tier-rail" aria-label="Workspace tier switcher">
+        <Link className="tier-logo" to={logoHref} aria-label="Stationery Ops home">
           SO
         </Link>
         <div className="tier-buttons">
@@ -326,17 +377,16 @@ export function AppHeader() {
             <span className="tier-btn-text">Branch</span>
           </button>
         </div>
-      </div>
+      </nav>
 
       <div className="page-shell app-header-inner">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
           <span>
             <strong>Stationery Ops</strong>
             <span className="brand-sub">{workspaceLabel}</span>
           </span>
         </div>
-        <nav className="app-nav" aria-label="Sections">
+        <nav ref={navRef} className="app-nav" aria-label="Sections">
           {NAV_GROUPS.map((group) => (
             <div key={group.heading} className="nav-group">
               <p className="nav-group-label">{group.heading}</p>
