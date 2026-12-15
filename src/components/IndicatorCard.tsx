@@ -19,15 +19,20 @@ export interface IndicatorPresentation {
   emptyCopy?: string;
 }
 
-const INDICATOR_UNITS: Record<IndicatorId, string> = {
-  totalItems: "items",
-  availableStock: "units",
-  lowStock: "items",
-  pendingRequests: "requests",
-  approvedRequests: "requests",
-  dispatchedRequests: "requests",
-  outstandingDeliveries: "deliveries",
+const INDICATOR_UNITS: Record<IndicatorId, { singular: string; plural: string }> = {
+  totalItems: { singular: "item", plural: "items" },
+  availableStock: { singular: "unit", plural: "units" },
+  lowStock: { singular: "item", plural: "items" },
+  pendingRequests: { singular: "request", plural: "requests" },
+  approvedRequests: { singular: "request", plural: "requests" },
+  dispatchedRequests: { singular: "request", plural: "requests" },
+  outstandingDeliveries: { singular: "delivery", plural: "deliveries" },
 };
+
+function unitLabel(id: IndicatorId, count: number): string {
+  const pair = INDICATOR_UNITS[id];
+  return count === 1 ? pair.singular : pair.plural;
+}
 
 const EMPTY_COPY: Record<IndicatorId, string> = {
   totalItems: "No items in catalog",
@@ -77,6 +82,7 @@ export function IndicatorCard({
   const empty = result.value === 0;
   const emptyCopy = presentation?.emptyCopy ?? EMPTY_COPY[id];
   const copy = empty ? emptyCopy : String(result.value);
+  const unit = unitLabel(id, result.value);
   const status = STATUS_COPY[result.status];
   const zoneNote = presentation
     ? `, ${presentation.scopeLabel}`
@@ -86,8 +92,7 @@ export function IndicatorCard({
   const accessibleName =
     (empty
       ? `${label}, ${emptyCopy}`
-      : `${label}, ${result.value} ${INDICATOR_UNITS[id]}${status ? `, ${status}` : ""}`) +
-    zoneNote;
+      : `${label}, ${result.value} ${unit}${status ? `, ${status}` : ""}`) + zoneNote;
 
   return (
     <Link
@@ -95,14 +100,19 @@ export function IndicatorCard({
       to={presentation?.href ?? indicatorHref(id, filters)}
       aria-label={accessibleName}
     >
-      <span className="indicator-label">{label}</span>
+      <span className="indicator-label-row">
+        <span className="indicator-label">{label}</span>
+        <span className="indicator-arrow" aria-hidden="true">
+          ↗
+        </span>
+      </span>
       <span className={empty ? "indicator-message" : "indicator-value"}>
         {empty ? (
           copy
         ) : (
           <>
             <span className="indicator-number">{copy}</span>
-            <span className="indicator-unit">{INDICATOR_UNITS[id]}</span>
+            <span className="indicator-unit">{unit}</span>
           </>
         )}
       </span>

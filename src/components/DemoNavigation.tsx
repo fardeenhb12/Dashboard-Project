@@ -1,5 +1,5 @@
-import { useReducer } from "react";
-import { parseFilters } from "../app/dashboardFilters";
+import { useEffect, useReducer, useState } from "react";
+import { filtersToQuery, isDefaultFilters, parseFilters } from "../app/dashboardFilters";
 import { currentActor, resetDemoData, setCurrentActorId } from "../app/demoSession";
 import { navigate, useLocation } from "../app/location";
 import { contextFromLocation, officeDashboardHref } from "../app/officeView";
@@ -16,10 +16,18 @@ export function DemoNavigation() {
   const actor = currentActor(officeId);
   const actors = actorsForOffice(officeId);
   const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    if (!restored) return;
+    const timer = window.setTimeout(() => setRestored(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [restored]);
 
   function changeRole(next: string) {
     if (next === "admin") {
-      navigate("/");
+      const query = isDefaultFilters(filters) ? "" : `?${filtersToQuery(filters)}`;
+      navigate(`/${query}`);
       return;
     }
     const currentOffice = OFFICES.find((office) => office.id === context?.officeId);
@@ -30,75 +38,85 @@ export function DemoNavigation() {
             (office) => office.role === "branch" && office.parentId === context?.officeId,
           )?.id;
     navigate(
-      officeDashboardHref(resolveOfficeContext(next as OfficeRole, nextOfficeId), filters),
+      officeDashboardHref(
+        resolveOfficeContext(next as OfficeRole, nextOfficeId),
+        filters,
+      ),
     );
   }
 
   return (
     <nav className="page-shell demo-bar" aria-label="Demo navigation">
-      <div className="filter-field">
-        <label htmlFor="demo-view">Demo view</label>
-        <select
-          id="demo-view"
-          value={role}
-          onChange={(event) => changeRole(event.target.value)}
-        >
-          <option value="admin">Admin</option>
-          <option value="zone">Zone</option>
-          <option value="branch">Branch</option>
-        </select>
-      </div>
-      {context && (
-        <div className="filter-field">
-          <label htmlFor="demo-office">Office</label>
+      <div className="demo-controls">
+        <div className="filter-field demo-field">
+          <label htmlFor="demo-view">Demo view</label>
           <select
-            id="demo-office"
-            value={context.officeId}
-            onChange={(event) =>
-              navigate(
-                officeDashboardHref(
-                  { ...context, officeId: event.target.value },
-                  filters,
-                ),
-              )
-            }
+            id="demo-view"
+            value={role}
+            onChange={(event) => changeRole(event.target.value)}
           >
-            {OFFICES.filter((office) => office.role === role).map((office) => (
-              <option key={office.id} value={office.id}>
-                {office.name}
+            <option value="admin">Admin</option>
+            <option value="zone">Zone</option>
+            <option value="branch">Branch</option>
+          </select>
+        </div>
+        {context && (
+          <div className="filter-field demo-field">
+            <label htmlFor="demo-office">Office</label>
+            <select
+              id="demo-office"
+              value={context.officeId}
+              onChange={(event) =>
+                navigate(
+                  officeDashboardHref(
+                    { ...context, officeId: event.target.value },
+                    filters,
+                  ),
+                )
+              }
+            >
+              {OFFICES.filter((office) => office.role === role).map((office) => (
+                <option key={office.id} value={office.id}>
+                  {office.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="filter-field demo-field demo-field-actor">
+          <label htmlFor="demo-actor">Demo actor</label>
+          <select
+            id="demo-actor"
+            value={actor.id}
+            onChange={(event) => {
+              setCurrentActorId(event.target.value);
+              rerender();
+            }}
+          >
+            {actors.map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>
+                {candidate.name} · {roleLabel(candidate.role)}
               </option>
             ))}
           </select>
         </div>
-      )}
-      <div className="filter-field">
-        <label htmlFor="demo-actor">Demo actor</label>
-        <select
-          id="demo-actor"
-          value={actor.id}
-          onChange={(event) => {
-            setCurrentActorId(event.target.value);
+      </div>
+
+      <div className="demo-actions">
+        <p className="empty-state">Demo view · Synthetic data · not access control</p>
+        {restored && <span className="demo-restored">Demo restored</span>}
+        <button
+          type="button"
+          className="btn demo-reset-btn"
+          onClick={() => {
+            resetDemoData();
+            setRestored(true);
             rerender();
           }}
         >
-          {actors.map((candidate) => (
-            <option key={candidate.id} value={candidate.id}>
-              {candidate.name} · {roleLabel(candidate.role)}
-            </option>
-          ))}
-        </select>
+          Reset demo data
+        </button>
       </div>
-      <p className="empty-state">Demo view · Synthetic data · not access control</p>
-      <button
-        type="button"
-        className="btn"
-        onClick={() => {
-          resetDemoData();
-          rerender();
-        }}
-      >
-        Reset demo data
-      </button>
     </nav>
   );
 }
