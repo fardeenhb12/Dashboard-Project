@@ -50,7 +50,11 @@ function acceptShortage(operationId: string, reason = "Short shipment accepted")
 describe("confirmReceipt", () => {
   test("a partial receipt posts stock once and derives Partially Received", () => {
     const store = createStore();
-    const result = store.confirmReceipt(receiver(), "req-dispatched", receipt("op-1", 3, 0, true));
+    const result = store.confirmReceipt(
+      receiver(),
+      "req-dispatched",
+      receipt("op-1", 3, 0, true),
+    );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -142,7 +146,11 @@ describe("confirmReceipt", () => {
 
   test("cumulative retries post only the delta and replay adds nothing", () => {
     const store = createStore();
-    const first = store.confirmReceipt(receiver(), "req-dispatched", receipt("op-1", 2, 0, true));
+    const first = store.confirmReceipt(
+      receiver(),
+      "req-dispatched",
+      receipt("op-1", 2, 0, true),
+    );
     expect(first.ok).toBe(true);
     const second = store.confirmReceipt(
       receiver(),
@@ -180,10 +188,97 @@ describe("confirmReceipt", () => {
     ).toEqual({ ok: false, code: "invalid_status" });
   });
 
+  test("rejects damaged delta exceeding received delta", () => {
+    const store = createStore();
+    expect(
+      store.confirmReceipt(receiver(), "req-dispatched", receipt("op-1", 4, 0, true)),
+    ).toMatchObject({ ok: true });
+
+    expect(
+      store.confirmReceipt(receiver(), "req-dispatched", receipt("op-2", 4, 2, true)),
+    ).toEqual({ ok: false, code: "receipt_exceeds_dispatch" });
+  });
+
+  test("allows receiving a second line after another line accepted a shortage", () => {
+    const store = createStore();
+    const requester = {
+      id: "user-bs1-req",
+      name: "Requester",
+      role: "br_requester" as const,
+      officeId: "branch-south-1",
+      approveBeyondAvailableStockAt: [],
+    };
+    const zoneMgr = {
+      id: "user-zs-mgr",
+      name: "Zone Mgr",
+      role: "zone_inv_manager" as const,
+      officeId: "zone-south",
+      approveBeyondAvailableStockAt: [],
+    };
+
+    const draft = store.createDraft(requester, {
+      kind: "branch",
+      lines: [
+        { itemId: "item-paper", requestedQuantity: 5 },
+        { itemId: "item-tape", requestedQuantity: 4 },
+      ],
+      justification: "Multi-line delivery",
+    });
+    if (!draft.ok) throw new Error("draft failed");
+    const submitted = store.submit(requester, draft.data.id);
+    if (!submitted.ok) throw new Error("submit failed");
+    const [lineA, lineB] = submitted.data.lines;
+    expect(
+      store.decide(zoneMgr, submitted.data.id, [
+        { lineId: lineA.id, approvedQuantity: 5 },
+        { lineId: lineB.id, approvedQuantity: 4 },
+      ]),
+    ).toMatchObject({ ok: true });
+    expect(store.prepareDispatch(zoneMgr, submitted.data.id)).toMatchObject({ ok: true });
+    expect(store.confirmDispatch(zoneMgr, submitted.data.id)).toMatchObject({ ok: true });
+
+    expect(
+      store.confirmReceipt(receiver(), submitted.data.id, {
+        operationId: "op-m1",
+        branchStockTracking: true,
+        lines: [
+          { lineId: lineA.id, receivedQuantity: 3, damagedQuantity: 0 },
+          { lineId: lineB.id, receivedQuantity: 0, damagedQuantity: 0 },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+
+    expect(
+      store.resolveDiscrepancy(receiver(), submitted.data.id, {
+        operationId: "op-m2",
+        lineId: lineA.id,
+        reason: "Short 2 accepted",
+        resolution: { type: "acceptShortage" },
+        branchStockTracking: true,
+      }),
+    ).toMatchObject({ ok: true });
+
+    const final = store.confirmReceipt(receiver(), submitted.data.id, {
+      operationId: "op-m3",
+      branchStockTracking: true,
+      lines: [
+        { lineId: lineA.id, receivedQuantity: 3, damagedQuantity: 0 },
+        { lineId: lineB.id, receivedQuantity: 4, damagedQuantity: 0 },
+      ],
+    });
+    expect(final.ok).toBe(true);
+    if (!final.ok) return;
+    expect(final.data.status).toBe("Completed");
+  });
+
   test("only the receiving role at the receiving office may confirm", () => {
     const store = createStore();
     expect(
-      store.confirmReceipt(receiver({ officeId: "branch-south-2" }), "req-dispatched", receipt("op-1", 1)),
+      store.confirmReceipt(
+        receiver({ officeId: "branch-south-2" }),
+        "req-dispatched",
+        receipt("op-1", 1),
+      ),
     ).toEqual({ ok: false, code: "not_found" });
     expect(
       store.confirmReceipt(
@@ -226,8 +321,64 @@ describe("resolveDiscrepancy", () => {
         operationId: "op-2",
         lineId: LINE,
         reason: "Scrap",
-        resolution: { type: "stockAdjustment", adjustment: { availableDelta: -1, damagedDelta: 0 } },
+        resolution: {
+          type: "stockAdjustment",
+          adjustment: { availableDelta: -1, damagedDelta: 0 },
+        },
       }),
     ).toEqual({ ok: false, code: "invalid_status" });
+  });
+
+  test("rejects negative or fractional discrepancy adjustments and records adjustmentLedgerEntryId", () => {
+    const store = createStore();
+    store.confirmReceipt(receiver(), "req-dispatched", receipt("op-1", 6, 2, true));
+
+    expect(
+      store.resolveDiscrepancy(receiver(), "req-dispatched", {
+        operationId: "op-bad-neg",
+        lineId: LINE,
+        reason: "Over-scrapped",
+        resolution: {
+          type: "stockAdjustment",
+          adjustment: { availableDelta: 0, damagedDelta: -5 },
+        },
+        branchStockTracking: true,
+      }),
+    ).toEqual({ ok: false, code: "quantity_out_of_range" });
+
+    expect(
+      store.resolveDiscrepancy(receiver(), "req-dispatched", {
+        operationId: "op-bad-frac",
+        lineId: LINE,
+        reason: "Fractional",
+        resolution: {
+          type: "stockAdjustment",
+          adjustment: { availableDelta: 0.5, damagedDelta: 0 },
+        },
+        branchStockTracking: true,
+      }),
+    ).toEqual({ ok: false, code: "quantity_out_of_range" });
+
+    const ok = store.resolveDiscrepancy(receiver(), "req-dispatched", {
+      operationId: "op-good",
+      lineId: LINE,
+      reason: "Damaged units scrapped",
+      resolution: {
+        type: "stockAdjustment",
+        adjustment: { availableDelta: 0, damagedDelta: -2 },
+      },
+      branchStockTracking: true,
+    });
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) return;
+
+    const adjEvent = ok.data.events.find(
+      (event) => event.action === "discrepancy_resolved",
+    );
+    const ledgerRow = store
+      .getSnapshot()
+      .ledger.find((entry) => entry.kind === "adjustment");
+    expect(ledgerRow).toBeDefined();
+    expect(adjEvent?.adjustmentLedgerEntryId).toBe(ledgerRow?.id);
   });
 });

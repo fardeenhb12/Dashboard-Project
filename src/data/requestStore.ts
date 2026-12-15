@@ -237,8 +237,7 @@ function damageDisposed(request: Pick<StockRequest, "events">, lineId: string): 
       event.action === "discrepancy_resolved" &&
       event.disposition === "stockAdjustment" &&
       event.changes.some(
-        (change) =>
-          change.lineId === lineId && change.field === "damagedQuantity",
+        (change) => change.lineId === lineId && change.field === "damagedQuantity",
       ),
   );
 }
@@ -256,8 +255,7 @@ function isFullyAccounted(request: Pick<StockRequest, "lines">, open: number): b
     open === 0 &&
     request.lines.every(
       (line) =>
-        line.receivedQuantity + line.acceptedShortageQuantity ===
-        line.dispatchedQuantity,
+        line.receivedQuantity + line.acceptedShortageQuantity === line.dispatchedQuantity,
     )
   );
 }
@@ -478,12 +476,17 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       if (!normalized.ok) return normalized;
 
       const previous = new Map(match.lines.map((line) => [line.itemId, line]));
+      let maxLineNumber = match.lines.reduce((max, line) => {
+        const suffix = Number(line.id.split("-line-").at(-1));
+        return Number.isInteger(suffix) && suffix > max ? suffix : max;
+      }, match.lines.length);
       const changes: RequestEvent["changes"] = [];
-      const lines = normalized.data.map((line, index) => {
+      const lines = normalized.data.map((line) => {
         const before = previous.get(line.itemId);
         if (before === undefined) {
+          maxLineNumber += 1;
           return {
-            id: `${match.id}-line-${match.lines.length + index + 1}`,
+            id: `${match.id}-line-${maxLineNumber}`,
             itemId: line.itemId,
             requestedQuantity: line.requestedQuantity,
             approvedQuantity: 0,
@@ -528,7 +531,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
       commit({
         ...state,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -561,10 +566,7 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       const submittedAt = now().toISOString();
       const facts: RequestFacts = {
         ...match,
-        reference: nextRequestReference(
-          now().getUTCFullYear(),
-          state.nextReferenceSeq,
-        ),
+        reference: nextRequestReference(now().getUTCFullYear(), state.nextReferenceSeq),
         submittedAt,
         events: [
           ...match.events,
@@ -605,7 +607,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
       commit({
         ...state,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -647,9 +651,8 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
 
       const balances = state.balances.map((row) => ({ ...row }));
       const availableAt = (itemId: string): number =>
-        balances.find(
-          (row) => row.officeId === match.toOfficeId && row.itemId === itemId,
-        )?.available ?? 0;
+        balances.find((row) => row.officeId === match.toOfficeId && row.itemId === itemId)
+          ?.available ?? 0;
       const overStock = match.lines.some((line) => {
         const input = inputs.get(line.id)!;
         return input.approvedQuantity > availableAt(line.itemId);
@@ -685,7 +688,10 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
             };
             balances.push(row);
           }
-          const take = Math.min(input.approvedQuantity - line.reservedQuantity, row.available);
+          const take = Math.min(
+            input.approvedQuantity - line.reservedQuantity,
+            row.available,
+          );
           if (take > 0) {
             row.available -= take;
             row.reserved += take;
@@ -755,7 +761,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...state,
         balances,
         ledger,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -830,7 +838,11 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         };
       });
 
-      const baseFacts: RequestFacts = { ...match, lines: nextLines };
+      const baseFacts: RequestFacts = {
+        ...match,
+        lines: nextLines,
+        dispatchPreparedAt: null,
+      };
       const status = deriveStatus(baseFacts);
       const changes: RequestEvent["changes"] = [];
       for (const line of match.lines) {
@@ -864,7 +876,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...state,
         balances,
         ledger,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -924,9 +938,10 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
           });
         }
       }
+      const baseFacts: RequestFacts = { ...match, lines };
+      const nextStatus = deriveStatus(baseFacts);
       const facts: RequestFacts = {
-        ...match,
-        lines,
+        ...baseFacts,
         events: [
           ...match.events,
           requestEvent(
@@ -934,7 +949,7 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
             actor,
             at,
             match.status,
-            match.status,
+            nextStatus,
             changes,
           ),
         ],
@@ -945,7 +960,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...state,
         balances,
         ledger,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -961,7 +978,11 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       }
       const line = match.lines.find((candidate) => candidate.id === lineId);
       if (!line) return { ok: false, code: "not_found" };
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > line.reservedQuantity) {
+      if (
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > line.reservedQuantity
+      ) {
         return { ok: false, code: "quantity_out_of_range" };
       }
 
@@ -995,13 +1016,18 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
           reason: reason.trim(),
         },
       ];
-      const facts: RequestFacts = {
+      const baseFacts: RequestFacts = {
         ...match,
         lines,
+        dispatchPreparedAt: null,
+      };
+      const nextStatus = deriveStatus(baseFacts);
+      const facts: RequestFacts = {
+        ...baseFacts,
         events: [
           ...match.events,
           {
-            ...requestEvent("reservation_changed", actor, at, match.status, match.status, [
+            ...requestEvent("reservation_changed", actor, at, match.status, nextStatus, [
               {
                 lineId,
                 field: "reservedQuantity",
@@ -1019,7 +1045,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...state,
         balances,
         ledger,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -1035,7 +1063,8 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         return { ok: false, code: "stale_version" };
       }
       const fullyReserved = match.lines.every(
-        (line) => line.approvedQuantity > 0 && line.reservedQuantity === line.approvedQuantity,
+        (line) =>
+          line.approvedQuantity > 0 && line.reservedQuantity === line.approvedQuantity,
       );
       if (!fullyReserved) return { ok: false, code: "invalid_status" };
 
@@ -1053,7 +1082,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
       commit({
         ...state,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -1076,20 +1107,16 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...baseFacts,
         events: [
           ...match.events,
-          requestEvent(
-            "dispatch_preparation_cancelled",
-            actor,
-            at,
-            match.status,
-            status,
-          ),
+          requestEvent("dispatch_preparation_cancelled", actor, at, match.status, status),
         ],
         version: match.version + 1,
       };
       const updated: StockRequest = { ...facts, status: deriveStatus(facts) };
       commit({
         ...state,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -1152,7 +1179,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...state,
         balances,
         ledger,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -1211,17 +1240,26 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         if (
           entry.damagedQuantity > entry.receivedQuantity ||
           entry.receivedQuantity < line.receivedQuantity ||
-          entry.damagedQuantity < line.damagedQuantity
+          entry.damagedQuantity < line.damagedQuantity ||
+          entry.damagedQuantity - line.damagedQuantity >
+            entry.receivedQuantity - line.receivedQuantity
         ) {
           return { ok: false, code: "receipt_exceeds_dispatch" };
         }
-        if (line.acceptedShortageQuantity > 0) {
+        if (
+          line.acceptedShortageQuantity > 0 &&
+          (entry.receivedQuantity !== line.receivedQuantity ||
+            entry.damagedQuantity !== line.damagedQuantity)
+        ) {
           return { ok: false, code: "invalid_status" };
         }
       }
 
       const at = now().toISOString();
-      const tracks = receivingTracks(match.fromOfficeId, input.branchStockTracking === true);
+      const tracks = receivingTracks(
+        match.fromOfficeId,
+        input.branchStockTracking === true,
+      );
       const balances = state.balances.map((row) => ({ ...row }));
       const ledger: StockLedgerEntry[] = [...state.ledger];
       const changes: RequestEventChange[] = [];
@@ -1319,7 +1357,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
           ...state.operations,
           { operationId: input.operationId, requestId: id, fingerprint },
         ],
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -1391,14 +1431,27 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
           availableDelta: 0,
           damagedDelta: 0,
         };
+        if (
+          !Number.isInteger(adjustment.availableDelta) ||
+          !Number.isInteger(adjustment.damagedDelta)
+        ) {
+          return { ok: false, code: "quantity_out_of_range" };
+        }
         const tracks = receivingTracks(
           match.fromOfficeId,
           input.branchStockTracking === true,
         );
-        if (!tracks && (adjustment.availableDelta !== 0 || adjustment.damagedDelta !== 0)) {
+        if (
+          !tracks &&
+          (adjustment.availableDelta !== 0 || adjustment.damagedDelta !== 0)
+        ) {
           return { ok: false, code: "invalid_status" };
         }
-        if (tracks && (adjustment.availableDelta !== 0 || adjustment.damagedDelta !== 0)) {
+        let adjustmentLedgerEntryId: string | null = null;
+        if (
+          tracks &&
+          (adjustment.availableDelta !== 0 || adjustment.damagedDelta !== 0)
+        ) {
           let row = balances.find(
             (candidate) =>
               candidate.officeId === match.fromOfficeId &&
@@ -1415,10 +1468,17 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
             };
             balances.push(row);
           }
-          row.available += adjustment.availableDelta;
-          row.damaged += adjustment.damagedDelta;
+          const beforeAvailable = row.available;
+          const nextAvailable = beforeAvailable + adjustment.availableDelta;
+          const nextDamaged = row.damaged + adjustment.damagedDelta;
+          if (nextAvailable < 0 || nextDamaged < 0) {
+            return { ok: false, code: "quantity_out_of_range" };
+          }
+          row.available = nextAvailable;
+          row.damaged = nextDamaged;
+          adjustmentLedgerEntryId = newId("ledger");
           ledger.push({
-            id: newId("ledger"),
+            id: adjustmentLedgerEntryId,
             officeId: match.fromOfficeId,
             itemId: line.itemId,
             requestId: match.id,
@@ -1428,6 +1488,8 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
             actorId: actor.id,
             at,
             reason: input.reason.trim(),
+            before: beforeAvailable,
+            after: nextAvailable,
           });
         }
         lines = match.lines.map((candidate) =>
@@ -1444,7 +1506,7 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
           ]),
           disposition: "stockAdjustment",
           reason: input.reason.trim(),
-          adjustmentLedgerEntryId: null,
+          adjustmentLedgerEntryId,
         };
       }
 
@@ -1475,7 +1537,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
           ...state.operations,
           { operationId: input.operationId, requestId: id, fingerprint },
         ],
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },
@@ -1494,6 +1558,12 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
       ];
       if (!cancellable.includes(match.status)) {
         return { ok: false, code: "invalid_status" };
+      }
+      if (
+        (match.status === "Submitted" || match.status === "Under Review") &&
+        match.createdBy !== actor.id
+      ) {
+        return { ok: false, code: "forbidden_role" };
       }
       if (reason.trim() === "") return { ok: false, code: "reason_required" };
       if (expectedVersion !== undefined && expectedVersion !== match.version) {
@@ -1554,7 +1624,9 @@ export function createRequestStore(options: RequestStoreOptions = {}): RequestSt
         ...state,
         balances,
         ledger,
-        requests: state.requests.map((request) => (request.id === id ? updated : request)),
+        requests: state.requests.map((request) =>
+          request.id === id ? updated : request,
+        ),
       });
       return { ok: true, data: structuredClone(updated) };
     },

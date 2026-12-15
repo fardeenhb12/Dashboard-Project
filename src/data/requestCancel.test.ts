@@ -28,7 +28,11 @@ function createStore() {
   return createRequestStore({ now: () => NOW, storage: createMemoryStorage() });
 }
 
-function balance(store: ReturnType<typeof createStore>, officeId: string, itemId: string) {
+function balance(
+  store: ReturnType<typeof createStore>,
+  officeId: string,
+  itemId: string,
+) {
   return store.listBalances(officeId).find((row) => row.itemId === itemId);
 }
 
@@ -62,7 +66,10 @@ describe("cancel", () => {
       reserved: (before?.reserved ?? 0) - 4,
     });
     expect(
-      store.getSnapshot().ledger.filter((entry) => entry.kind === "release").at(-1),
+      store
+        .getSnapshot()
+        .ledger.filter((entry) => entry.kind === "release")
+        .at(-1),
     ).toMatchObject({ quantity: 4, reason: "Stock reallocated" });
   });
 
@@ -79,6 +86,19 @@ describe("cancel", () => {
     const store = createStore();
     const colleague = actor({ id: "other-branch-person" });
     expect(store.cancel(colleague, "req-submitted", "Not mine")).toEqual({
+      ok: false,
+      code: "forbidden_role",
+    });
+  });
+
+  test("fulfilling office cannot cancel a Submitted or Under Review request before decision", () => {
+    const store = createStore();
+    const zoneMgr = actor({
+      id: "user-zn-mgr",
+      role: "zone_inv_manager",
+      officeId: "zone-north",
+    });
+    expect(store.cancel(zoneMgr, "req-submitted", "Use reject instead")).toEqual({
       ok: false,
       code: "forbidden_role",
     });
