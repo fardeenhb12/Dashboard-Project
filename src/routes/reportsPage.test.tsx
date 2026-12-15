@@ -30,12 +30,10 @@ test("switching report changes the table and the URL", async () => {
   render(<ReportsPage />);
   fireEvent.click(screen.getByRole("link", { name: "Request history" }));
 
-  await waitFor(() =>
-    expect(window.location.search).toContain("report=requests"),
+  await waitFor(() => expect(window.location.search).toContain("report=requests"));
+  expect(await screen.findByRole("table", { name: "Request history" })).toHaveTextContent(
+    "ST-REQ-2026-00001",
   );
-  expect(
-    await screen.findByRole("table", { name: "Request history" }),
-  ).toHaveTextContent("ST-REQ-2026-00001");
 });
 
 test("a branch actor sees only their own requests", () => {
@@ -63,7 +61,22 @@ test("the consumption report draws the moving-average reference line", () => {
   render(<ReportsPage />);
 
   expect(screen.getByText(/dashed line is the/)).toBeInTheDocument();
-  expect(
-    screen.getAllByRole("article", { name: /Forecast for/ }).length,
-  ).toBeGreaterThan(0);
+  expect(screen.getAllByRole("article", { name: /Forecast for/ }).length).toBeGreaterThan(
+    0,
+  );
+});
+
+test("switching report tabs preserves role scoping for branch actors", async () => {
+  resetLocation("/reports?report=inventory&role=branch&office=branch-north-1");
+  render(<ReportsPage />);
+
+  fireEvent.click(screen.getByRole("link", { name: "Request history" }));
+
+  await waitFor(() => expect(window.location.search).toContain("report=requests"));
+  expect(window.location.search).toContain("role=branch");
+  expect(window.location.search).toContain("office=branch-north-1");
+
+  const table = await screen.findByRole("table", { name: "Request history" });
+  expect(table).toHaveTextContent("ST-REQ-2026-00001");
+  expect(table).not.toHaveTextContent("ST-REQ-2026-00002");
 });

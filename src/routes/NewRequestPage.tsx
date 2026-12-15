@@ -49,8 +49,12 @@ export function NewRequestPage({
   const context = contextFromLocation(pathname, search);
   const officeId =
     kind === "replenishment"
-      ? (context?.officeId ?? OFFICES.find((office) => office.role === "zone")?.id ?? "zone-north")
-      : (context?.role === "branch" ? context.officeId : firstBranchId());
+      ? (context?.officeId ??
+        OFFICES.find((office) => office.role === "zone")?.id ??
+        "zone-north")
+      : context?.role === "branch"
+        ? context.officeId
+        : firstBranchId();
   const actor = currentActor(officeId);
   const allowed = canPerform(
     actor.role,
@@ -65,9 +69,11 @@ export function NewRequestPage({
   const store = useMemo(() => createRequestStore({ now }), [now]);
 
   const prefill = (() => {
-    if (linkedTo === null) return { quantities: {} as Record<string, string>, justification: "" };
+    if (linkedTo === null)
+      return { quantities: {} as Record<string, string>, justification: "" };
     const linked = store.getVisibleRequest(actor, linkedTo);
-    if (linked === null) return { quantities: {} as Record<string, string>, justification: "" };
+    if (linked === null)
+      return { quantities: {} as Record<string, string>, justification: "" };
     const quantities: Record<string, string> = {};
     for (const line of linked.lines) {
       const gap = line.requestedQuantity - line.approvedQuantity;
@@ -78,7 +84,9 @@ export function NewRequestPage({
 
   const [rows, setRows] = useState<InventoryRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [quantities, setQuantities] = useState<Record<string, string>>(prefill.quantities);
+  const [quantities, setQuantities] = useState<Record<string, string>>(
+    prefill.quantities,
+  );
   const [justification, setJustification] = useState(prefill.justification);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -144,6 +152,15 @@ export function NewRequestPage({
         return;
       }
       id = created.data.id;
+    } else {
+      const updated = store.updateDraft(actor, id, {
+        lines: lines(),
+        justification,
+      });
+      if (!updated.ok) {
+        setError(messageForError(updated.code));
+        return;
+      }
     }
 
     const result = store.submit(actor, id);
@@ -152,6 +169,8 @@ export function NewRequestPage({
       return;
     }
     setDraftId(null);
+    setQuantities({});
+    setJustification("");
     setError(null);
     setMessage(`Submitted as ${result.data.reference}.`);
   }
@@ -172,7 +191,9 @@ export function NewRequestPage({
     <main className="page-shell">
       <header className="dashboard-header">
         <div>
-          <h1>{kind === "branch" ? "New branch request" : "New replenishment request"}</h1>
+          <h1>
+            {kind === "branch" ? "New branch request" : "New replenishment request"}
+          </h1>
           <p>
             {officeName(officeId)} · {actionLabel} · synthetic data
           </p>

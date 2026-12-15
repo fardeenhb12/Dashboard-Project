@@ -38,10 +38,16 @@ export function RequestsListPage() {
           </p>
         </div>
         <div className="button-row">
-          <Link className="btn btn-primary" to={`/requests/new?role=${context?.role ?? "branch"}&office=${officeId}`}>
+          <Link
+            className="btn btn-primary"
+            to={`/requests/new?role=${context?.role ?? "branch"}&office=${officeId}`}
+          >
             New request
           </Link>
-          <Link className="btn" to={context ? officeDashboardHref(context, parseFilters(search)) : "/"}>
+          <Link
+            className="btn"
+            to={context ? officeDashboardHref(context, parseFilters(search)) : "/"}
+          >
             Back to dashboard
           </Link>
         </div>
@@ -69,14 +75,17 @@ export function RequestsListPage() {
                     <td>{request.reference || "Draft"}</td>
                     <td>{request.kind === "branch" ? "Branch" : "Replenishment"}</td>
                     <td>
-                      {officeName(request.fromOfficeId)} → {officeName(request.toOfficeId)}
+                      {officeName(request.fromOfficeId)} →{" "}
+                      {officeName(request.toOfficeId)}
                     </td>
                     <td>{request.submittedAt?.slice(0, 10) ?? "—"}</td>
                     <td>
                       <StatusPill status={request.status} />
                     </td>
                     <td>
-                      <Link to={`/approvals/${request.id}?role=${context?.role ?? "zone"}&office=${officeId}`}>
+                      <Link
+                        to={`/approvals/${request.id}?role=${context?.role ?? "branch"}&office=${officeId}`}
+                      >
                         Open
                       </Link>
                     </td>

@@ -92,7 +92,8 @@ export function ApprovalDetailPage({
     setApproved((current) => {
       const updated: Record<string, string> = { ...current };
       for (const line of next.lines) {
-        if (updated[line.id] === undefined) updated[line.id] = String(line.approvedQuantity);
+        if (updated[line.id] === undefined)
+          updated[line.id] = String(line.approvedQuantity);
       }
       return updated;
     });
@@ -391,7 +392,12 @@ export function ApprovalDetailPage({
           )}
         {["Dispatched", "Partially Received", "Received"].includes(request.status) && (
           <p>
-            <Link className="btn" to={`/receipts/${request.id}`}>
+            <Link
+              className="btn"
+              to={`/receipts/${request.id}?role=${
+                request.kind === "replenishment" ? "zone" : "branch"
+              }&office=${request.fromOfficeId}`}
+            >
               Open receipt
             </Link>
           </p>

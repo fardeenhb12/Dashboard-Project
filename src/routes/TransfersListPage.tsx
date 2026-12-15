@@ -80,7 +80,9 @@ export function TransfersListPage() {
                       </td>
                       <td>
                         <Link
-                          to={`/receipts/${request.id}?role=branch&office=${request.fromOfficeId}`}
+                          to={`/receipts/${request.id}?role=${
+                            request.kind === "replenishment" ? "zone" : "branch"
+                          }&office=${request.fromOfficeId}`}
                         >
                           Open
                         </Link>

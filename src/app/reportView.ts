@@ -15,6 +15,7 @@ export type ReportId = (typeof REPORT_IDS)[number];
 
 export interface ReportView {
   report: ReportId;
+  role: string;
   from: string;
   to: string;
   officeId: string;
@@ -31,6 +32,7 @@ export function parseReportView(search: string): ReportView {
     report: (REPORT_IDS as readonly string[]).includes(report ?? "")
       ? (report as ReportId)
       : "inventory",
+    role: params.get("role") ?? "",
     from: params.get("from") ?? "",
     to: params.get("to") ?? "",
     officeId: params.get("office") ?? "",
@@ -46,6 +48,7 @@ export function reportHref(view: ReportView, patch: Partial<ReportView>): string
   const params = new URLSearchParams();
   if (next.report !== "inventory") params.set("report", next.report);
   const keys: Array<[keyof ReportView, string]> = [
+    ["role", "role"],
     ["from", "from"],
     ["to", "to"],
     ["officeId", "office"],
