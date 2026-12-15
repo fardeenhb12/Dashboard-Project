@@ -369,7 +369,7 @@ a:hover {
 
 .demo-bar select {
   min-height: 2.25rem;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 2rem 0.25rem 0.6rem;
   font-size: 0.8125rem;
   max-width: 100%;
 }
@@ -475,6 +475,17 @@ a:hover {
   font: inherit;
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.filter-field select,
+.demo-bar select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%235b616e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 5.25 7 8.75l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 14px 14px;
 }
 
 .filter-field input[aria-invalid="true"] {
