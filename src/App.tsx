@@ -97,8 +97,11 @@ export default function App({
     );
   return (
     <div className="app-frame">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <AppHeader />
-      <div className="app-main">
+      <div className="app-main" id="main-content" tabIndex={-1}>
         <DemoNavigation />
         <Fragment key={sessionVersion}>{page}</Fragment>
       </div>

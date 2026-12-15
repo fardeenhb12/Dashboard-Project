@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  isDefaultFilters,
   RANGE_OPTIONS,
   type DashboardFilters,
   type RangePreset,
@@ -42,8 +43,10 @@ export function FilterBar({
     to: string;
   } | null>(null);
 
-  const fromValue = draft && draft.key === filtersKey ? draft.from : filters.from;
-  const toValue = draft && draft.key === filtersKey ? draft.to : filters.to;
+  const hasInvalidDraft = draft !== null && draft.key === filtersKey;
+  const fromValue = hasInvalidDraft ? draft.from : filters.from;
+  const toValue = hasInvalidDraft ? draft.to : filters.to;
+  const canReset = hideZone ? filters.range !== "7" : !isDefaultFilters(filters);
 
   function handleZoneChange(zone: ZoneFilter) {
     onChange({ ...filters, zone });
@@ -66,6 +69,16 @@ export function FilterBar({
       return;
     }
     setDraft({ key: filtersKey, from: nextFrom, to: nextTo });
+  }
+
+  function handleReset() {
+    setDraft(null);
+    onChange({
+      zone: hideZone ? filters.zone : "all",
+      range: "7",
+      from: "",
+      to: "",
+    });
   }
 
   return (
@@ -111,7 +124,9 @@ export function FilterBar({
             <input
               id="from-date"
               type="date"
+              max={toValue || undefined}
               value={fromValue}
+              aria-invalid={hasInvalidDraft ? "true" : undefined}
               onChange={(event) => handleDateChange(event.target.value, toValue)}
             />
           </div>
@@ -120,16 +135,30 @@ export function FilterBar({
             <input
               id="to-date"
               type="date"
+              min={fromValue || undefined}
               value={toValue}
+              aria-invalid={hasInvalidDraft ? "true" : undefined}
               onChange={(event) => handleDateChange(fromValue, event.target.value)}
             />
           </div>
         </>
       )}
 
-      <button type="button" className="btn" onClick={onRefresh}>
+      {canReset && (
+        <button type="button" className="btn" onClick={handleReset}>
+          Reset filters
+        </button>
+      )}
+
+      <button type="button" className="btn btn-primary" onClick={onRefresh}>
         Refresh
       </button>
+
+      {hasInvalidDraft && (
+        <p className="filter-error" role="alert">
+          Select a start date on or before the end date.
+        </p>
+      )}
     </div>
   );
 }
