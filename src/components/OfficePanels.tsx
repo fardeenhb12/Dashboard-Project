@@ -8,6 +8,7 @@ import type {
   OfficeRequest,
   OfficeSnapshot,
 } from "../domain/officeDashboard";
+import { StatusPill } from "./StatusPill";
 import { TransactionsPanel } from "./TransactionsPanel";
 
 interface OfficePanelsProps {
@@ -18,24 +19,28 @@ interface OfficePanelsProps {
 }
 
 function RequestsPanel({
+  id,
   title,
   rows,
   context,
   filters,
   loading,
   direction,
+  slotClass = "",
 }: {
+  id: string;
   title: string;
   rows: OfficeRequest[];
   context: OfficeContext;
   filters: DashboardFilters;
   loading: boolean;
   direction: "incoming" | "outgoing";
+  slotClass?: string;
 }) {
   return (
-    <section className="panel">
+    <section className={`panel ${slotClass}`.trim()} aria-labelledby={id}>
       <div className="panel-header">
-        <h2>{title}</h2>
+        <h2 id={id}>{title}</h2>
         <Link to={officeHref("/requests", context, filters, { direction })}>
           View requests
         </Link>
@@ -83,7 +88,9 @@ function RequestsPanel({
                     </td>
                     <td className="col-zone">{counterpart}</td>
                     <td className="col-date">{formatLocalDateTime(row.submittedAt)}</td>
-                    <td>{row.status}</td>
+                    <td>
+                      <StatusPill status={row.status} />
+                    </td>
                   </tr>
                 );
               })}
@@ -99,96 +106,113 @@ export function OfficePanels({ snapshot, context, filters, loading }: OfficePane
   const tracksStock = context.role === "zone" || context.branchStockTracking;
   const deliveryHref = (reference: string) =>
     officeHref("/transfers", context, filters, { direction: "incoming", q: reference });
+
   return (
-    <div className="dashboard-panels office-panels">
-      <aside className="panel panel-slot-side" aria-labelledby="office-attention-heading">
-        <h2 id="office-attention-heading">Needs attention</h2>
-        {loading ? (
-          <p className="empty-state" aria-busy="true">
-            Loading attention items…
-          </p>
-        ) : (
-          <>
-            {tracksStock && (
-              <section>
-                <h3>Low stock</h3>
-                {snapshot?.attention.lowStock.length ? (
-                  <ul className="attention-list">
-                    {snapshot.attention.lowStock.map((item) => (
-                      <li key={item.id}>
-                        <Link
-                          className="attention-link"
-                          to={officeHref("/inventory", context, filters, {
-                            status: "low",
-                            item: item.id,
-                          })}
-                        >
-                          <span>{item.name}</span>
-                          <span className="attention-meta">
-                            {item.available} / {item.reorderLevel} {item.unit}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="empty-state">All items above reorder level.</p>
-                )}
-              </section>
-            )}
-            {context.role === "zone" && (
-              <section>
-                <h3>Pending branch requests</h3>
-                {snapshot?.attention.pending.length ? (
-                  <ul className="attention-list">
-                    {snapshot.attention.pending.map((request) => (
-                      <li key={request.id}>
-                        <Link
-                          className="attention-link"
-                          to={officeHref("/requests", context, filters, {
-                            direction: "incoming",
-                            status: "pending",
-                            q: request.reference,
-                          })}
-                        >
-                          <span>{request.reference}</span>
-                          <span className="attention-meta">
-                            {officeName(request.fromOfficeId)}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="empty-state">No branch requests waiting.</p>
-                )}
-              </section>
-            )}
-            <section>
-              <h3>Overdue incoming deliveries</h3>
-              {snapshot?.attention.overdue.length ? (
-                <ul className="attention-list">
-                  {snapshot.attention.overdue.map((delivery) => (
-                    <li key={delivery.id}>
-                      <Link
-                        className="attention-link"
-                        to={deliveryHref(delivery.reference)}
-                      >
-                        <span>{delivery.reference}</span>
-                        <span className="attention-meta">Overdue</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="empty-state">No overdue incoming deliveries.</p>
+    <div className="office-layout">
+      <div className="dashboard-panels office-panels">
+        <aside
+          className="panel panel-slot-side"
+          aria-labelledby="office-attention-heading"
+        >
+          <div className="panel-header">
+            <h2 id="office-attention-heading">Needs attention</h2>
+          </div>
+          {loading ? (
+            <p className="empty-state" aria-busy="true">
+              Loading attention items…
+            </p>
+          ) : (
+            <>
+              {tracksStock && (
+                <section aria-labelledby="office-low-stock-heading">
+                  <h3 id="office-low-stock-heading">Low stock</h3>
+                  {snapshot?.attention.lowStock.length ? (
+                    <ul className="attention-list">
+                      {snapshot.attention.lowStock.map((item) => (
+                        <li key={item.id}>
+                          <Link
+                            className="attention-link"
+                            to={officeHref("/inventory", context, filters, {
+                              status: "low",
+                              item: item.id,
+                            })}
+                          >
+                            <span>{item.name}</span>
+                            <span className="attention-meta">
+                              {item.available} / {item.reorderLevel} {item.unit}
+                            </span>
+                            <span
+                              className={`attention-tag attention-tag-${
+                                item.available === 0 ? "critical" : "warning"
+                              }`}
+                            >
+                              {item.available === 0 ? "Stockout" : "Low"}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="empty-state">All items above reorder level.</p>
+                  )}
+                </section>
               )}
-            </section>
-          </>
-        )}
-      </aside>
-      <div className="office-main panel-slot-main">
+              {context.role === "zone" && (
+                <section aria-labelledby="office-pending-branch-heading">
+                  <h3 id="office-pending-branch-heading">Pending branch requests</h3>
+                  {snapshot?.attention.pending.length ? (
+                    <ul className="attention-list">
+                      {snapshot.attention.pending.map((request) => (
+                        <li key={request.id}>
+                          <Link
+                            className="attention-link"
+                            to={officeHref("/requests", context, filters, {
+                              direction: "incoming",
+                              status: "pending",
+                              q: request.reference,
+                            })}
+                          >
+                            <span>{request.reference}</span>
+                            <span className="attention-meta">
+                              {officeName(request.fromOfficeId)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="empty-state">No branch requests waiting.</p>
+                  )}
+                </section>
+              )}
+              <section aria-labelledby="office-overdue-deliveries-heading">
+                <h3 id="office-overdue-deliveries-heading">
+                  Overdue incoming deliveries
+                </h3>
+                {snapshot?.attention.overdue.length ? (
+                  <ul className="attention-list">
+                    {snapshot.attention.overdue.map((delivery) => (
+                      <li key={delivery.id}>
+                        <Link
+                          className="attention-link"
+                          to={deliveryHref(delivery.reference)}
+                        >
+                          <span>{delivery.reference}</span>
+                          <span className="attention-meta">Overdue</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="empty-state">No overdue incoming deliveries.</p>
+                )}
+              </section>
+            </>
+          )}
+        </aside>
+
         <RequestsPanel
+          id="office-primary-requests-heading"
           title={
             context.role === "zone" ? "Recent branch requests" : "My recent requests"
           }
@@ -197,9 +221,14 @@ export function OfficePanels({ snapshot, context, filters, loading }: OfficePane
           filters={filters}
           loading={loading}
           direction={context.role === "zone" ? "incoming" : "outgoing"}
+          slotClass="panel-slot-main"
         />
+      </div>
+
+      <div className="office-secondary-grid">
         {context.role === "zone" && (
           <RequestsPanel
+            id="office-replenishment-requests-heading"
             title="My replenishment requests"
             rows={snapshot?.replenishmentRequests ?? []}
             context={context}
@@ -208,9 +237,9 @@ export function OfficePanels({ snapshot, context, filters, loading }: OfficePane
             direction="outgoing"
           />
         )}
-        <section className="panel">
+        <section className="panel" aria-labelledby="office-deliveries-heading">
           <div className="panel-header">
-            <h2>Incoming deliveries</h2>
+            <h2 id="office-deliveries-heading">Incoming deliveries</h2>
             <Link
               to={officeHref("/transfers", context, filters, { direction: "incoming" })}
             >
@@ -254,7 +283,9 @@ export function OfficePanels({ snapshot, context, filters, loading }: OfficePane
                         {delivery.expectedDeliveryAt
                           ? formatLocalDateTime(delivery.expectedDeliveryAt)
                           : "Not scheduled"}
-                        <span className="delivery-status">{delivery.status}</span>
+                        <span className="delivery-status">
+                          <StatusPill status={delivery.status} />
+                        </span>
                       </td>
                     </tr>
                   ))}

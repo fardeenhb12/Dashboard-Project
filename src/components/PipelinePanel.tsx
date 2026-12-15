@@ -1,14 +1,25 @@
+import { DEFAULT_FILTERS, type DashboardFilters } from "../app/dashboardFilters";
 import { Link } from "../app/Link";
 import type { PipelineStage } from "../domain/dashboard";
 
 export interface PipelinePanelProps {
   stages: PipelineStage[];
+  filters?: DashboardFilters;
   loading?: boolean;
 }
 
-export function PipelinePanel({ stages, loading = false }: PipelinePanelProps) {
+function stageHref(status: string, filters: DashboardFilters): string {
+  const params = new URLSearchParams({ status });
+  if (filters.zone !== "all") params.set("zone", filters.zone);
+  return `/requests?${params.toString()}`;
+}
+
+export function PipelinePanel({
+  stages,
+  filters = DEFAULT_FILTERS,
+  loading = false,
+}: PipelinePanelProps) {
   const total = stages.reduce((sum, stage) => sum + stage.count, 0);
-  const max = Math.max(...stages.map((stage) => stage.count), 1);
 
   return (
     <section className="panel" aria-labelledby="pipeline-heading">
@@ -38,7 +49,10 @@ export function PipelinePanel({ stages, loading = false }: PipelinePanelProps) {
           <ol className="pipeline" aria-label="Requests by stage">
             {stages.map((stage, index) => (
               <li key={stage.status} className="pipeline-stage">
-                <Link className="pipeline-stage-link" to="/requests">
+                <Link
+                  className="pipeline-stage-link"
+                  to={stageHref(stage.status, filters)}
+                >
                   <span className="pipeline-label-row">
                     <span
                       className={`pipeline-dot pipeline-seg-${index}`}
@@ -47,12 +61,6 @@ export function PipelinePanel({ stages, loading = false }: PipelinePanelProps) {
                     <span className="pipeline-label">{stage.status}</span>
                   </span>
                   <span className="pipeline-count">{stage.count}</span>
-                  <span className="pipeline-bar" aria-hidden="true">
-                    <span
-                      className={`pipeline-seg-${index}`}
-                      style={{ width: `${(stage.count / max) * 100}%` }}
-                    />
-                  </span>
                 </Link>
               </li>
             ))}

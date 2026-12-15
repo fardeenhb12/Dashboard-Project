@@ -26,13 +26,16 @@ export function IndicatorGrid({
   const count = loading && !indicators ? skeletonCount : (indicators?.length ?? 0);
 
   return (
-    <section className="stat-strip" aria-label="Key indicators overview">
+    <section className="stat-strip" aria-labelledby="key-indicators-heading">
       <div className="stat-strip-head">
-        <span className="stat-strip-title">Key indicators</span>
+        <h2 id="key-indicators-heading" className="stat-strip-title">
+          Key indicators
+        </h2>
         <button
           type="button"
           className="stat-strip-toggle"
           aria-expanded={!collapsed}
+          aria-controls={!collapsed ? "key-indicators-grid" : undefined}
           onClick={() => setCollapsed((prev) => !prev)}
         >
           <span>{collapsed ? "Expand" : "Collapse"}</span>
@@ -56,6 +59,7 @@ export function IndicatorGrid({
       {!collapsed &&
         (loading && !indicators ? (
           <ul
+            id="key-indicators-grid"
             className="indicator-grid"
             data-count={count}
             aria-label="Key indicators"
@@ -70,7 +74,12 @@ export function IndicatorGrid({
             ))}
           </ul>
         ) : (
-          <ul className="indicator-grid" data-count={count} aria-label="Key indicators">
+          <ul
+            id="key-indicators-grid"
+            className="indicator-grid"
+            data-count={count}
+            aria-label="Key indicators"
+          >
             {(indicators ?? []).map((result) => (
               <li key={result.id}>
                 <IndicatorCard
